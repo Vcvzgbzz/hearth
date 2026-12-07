@@ -5,7 +5,7 @@ import { parse as parseYaml } from "yaml";
 
 import { type Action, actionDecls } from "../routing/actions.js";
 import { declaredStats, type Emulation, EMULATIONS, modelConcurrency, modelEfforts, modelParams, modelPool, modelPrice, type ModelRoute, NOTE_MAX } from "./models.js";
-import { activityDecl, BACKEND_FORMATS, type BackendConfig, type BackendFormat, backendUrl, cacheTtl, holdDecl, layoutDecl, residentDecl, type ResourceDecl, routeList, type ServerDecl, warmSource } from "./backends.js";
+import { activityDecl, BACKEND_FORMATS, type BackendConfig, type BackendFormat, backendUrl, cacheTtl, dropList, holdDecl, layoutDecl, residentDecl, type ResourceDecl, routeList, type ServerDecl, warmSource } from "./backends.js";
 import { type CanaryConfig, canaryDecl } from "./canary.js";
 import { FIELDS, SECTION_KEYS } from "./fields.js";
 import { KIND_SPECS } from "./kinds.js";
@@ -275,6 +275,7 @@ export function parseConfig(raw: unknown): HearthConfig {
       format: format as BackendFormat,
       promptCache: bool(entry.promptCache, `${at}.promptCache`, true),
       promptCacheTtl: cacheTtl(entry.promptCacheTtl, `${at}.promptCacheTtl`),
+      drop: dropList(entry.drop, `${at}.drop`),
       key: entry.key === undefined ? null : resolveSecret(str(entry.key, `${at}.key`), `${at}.key`),
       headers: Object.fromEntries(Object.entries(asRecord(entry.headers ?? {}, `${at}.headers`))
         .map(([k, v]) => [k, resolveSecret(str(v, `${at}.headers.${k}`), `${at}.headers.${k}`)])),
