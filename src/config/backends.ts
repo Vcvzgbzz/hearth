@@ -113,6 +113,8 @@ export interface BackendConfig {
   promptCache: boolean;
   /** With `promptCache`: how long the provider keeps a prefix after its last use. */
   promptCacheTtl: CacheTtl;
+  /** Request fields taken off a chat completion before it is sent here, for an API that refuses a field it does not know. */
+  drop: string[];
 }
 
 export const BACKEND_FORMATS = ["openai", "anthropic"] as const;
@@ -197,6 +199,15 @@ export function cacheTtl(v: unknown, where: string): CacheTtl {
   const ttl = str(v, where, "5m");
   if (!CACHE_TTLS.includes(ttl as CacheTtl)) throw bad(where, `is "${ttl}" — expected ${CACHE_TTLS.join(" or ")}`);
   return ttl as CacheTtl;
+}
+
+/** `drop: [field, ...]`: the request fields a backend is never sent. What says which model and what is asked stays. */
+export function dropList(v: unknown, where: string): string[] {
+  const fields = strList(v, where);
+  for (const k of ["model", "messages"]) {
+    if (fields.includes(k)) throw bad(where, `cannot drop ${k}: a request is nothing without it`);
+  }
+  return fields;
 }
 
 /** A path that can match a request: absolute, no query string. Shared by `routes:` and `activity:`. */

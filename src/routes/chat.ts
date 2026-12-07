@@ -87,7 +87,7 @@ export function chatRoutes(ctx: RouteContext) {
     const { count, ...deadline } = opts;
     const url = to.url;
     const reach = { ...deadline, headers: backendAuth(to.format, to.key, to.headers) };
-    const sent = pool.models.outboundBody(model, payload);
+    const sent = without(pool.models.outboundBody(model, payload), to.drop);
     if (to.format === "anthropic") {
       const up = await send(`${url}/v1/messages`, { json: toAnthropic(sent, to.promptCache, to.promptCacheTtl), ...reach });
       if (to.key && refusedKey(up.status) && !res.headersSent) { await up.text(); throw new BackendFailed(502, KEY_REFUSED); }
@@ -110,6 +110,12 @@ export function chatRoutes(ctx: RouteContext) {
     if (emulate) return relayEmulated(up, res, relayable(up), sentAt);
     // Observed as it is relayed, never held back: see RelayWatch.
     return pipeThrough(up, res, canary?.watchRelay(model, pool.models.for(model).name, up.headers["content-type"]));
+  }
+
+  /** A request body with a backend's `drop` fields taken off; the same object when it carries none of them. */
+  function without(body: Record<string, unknown>, drop: string[]): Record<string, unknown> {
+    if (!drop.some((k) => k in body)) return body;
+    return Object.fromEntries(Object.entries(body).filter(([k]) => !drop.includes(k)));
   }
 
   /** A backend answered 5xx before anything reached the client, while its flow had another place to send the request. */
