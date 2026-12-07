@@ -160,10 +160,13 @@ export async function pipeThrough(up: UpstreamResponse, res: ServerResponse, wat
   if (res.headersSent) {
     // Opened early for queue position: the status cannot change now, so a failure is a frame.
     if (up.status >= 400) {
-      res.end(streamErrorFrame(up.status, await up.text()));
+      const text = await up.text();
+      refusals.set(res, text.slice(0, REFUSAL_KEPT));
+      res.end(streamErrorFrame(up.status, text));
       return up.status;
     }
   } else {
+    if (up.status >= 400) keepOpening(up.body, res);
     res.writeHead(up.status, {
       ...relayable(up),
       // Ours, not a peer's own id for it: the name this node knows the model by.
@@ -185,6 +188,27 @@ export async function pipeThrough(up: UpstreamResponse, res: ServerResponse, wat
   }
   watch?.end();
   return up.status;
+}
+
+const refusals = new WeakMap<ServerResponse, string>();
+/** How much of a backend's error body is kept for the log: enough for its message, not for a prompt it echoes. */
+const REFUSAL_KEPT = 160;
+
+/** Keeps the opening of an error body as it is relayed; the chunks go on to the client untouched. */
+function keepOpening(body: UpstreamResponse["body"], res: ServerResponse): void {
+  let held = "";
+  const see = (chunk: Buffer): void => {
+    held += chunk.toString();
+    refusals.set(res, held.slice(0, REFUSAL_KEPT));
+    if (held.length >= REFUSAL_KEPT) body.off("data", see);
+  };
+  body.on("data", see);
+}
+
+/** What the log says of a backend's 4xx or 5xx relayed on `res`: the status, and the opening of what it said, on one line. */
+export function backendAnswered(status: number, res: ServerResponse): string {
+  const said = (refusals.get(res) ?? "").replace(/\s+/g, " ").trim();
+  return said === "" ? `backend answered ${status}` : `backend answered ${status}: ${said}`;
 }
 
 const delivered = new WeakSet<ServerResponse>();

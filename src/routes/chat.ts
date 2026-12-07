@@ -14,7 +14,7 @@ import type { HearthConfig } from "../config/config.js";
 import { callerDecls, flowsFor, routerDecls } from "../config/flows.js";
 import { ConfigError } from "../config/read.js";
 import { emulatedRequest, relayEmulated } from "../wire/emulate.js";
-import { KEY_REFUSED, deliveredWhole, fail, headersOf, jobId, json, pipeThrough, refusedKey, relayable } from "../wire/http.js";
+import { KEY_REFUSED, backendAnswered, deliveredWhole, fail, headersOf, jobId, json, pipeThrough, refusedKey, relayable } from "../wire/http.js";
 import { MessagesResponse, chatOf } from "../wire/messages.js";
 import { type Active, type HookRequest, PluginRefusal, ReplyStream, replyText } from "../plugins/plugins.js";
 import { type Timing, type Traced, firstByte, notRun } from "../observe/requestlog.js";
@@ -630,7 +630,7 @@ export function chatRoutes(ctx: RouteContext) {
           this.t,
           { model, lane, caller, backend: local.name, target: "local", reason: why, ...(status >= 400 ? { status } : {}) },
           status < 400,
-          status >= 400 ? `backend answered ${status}` : undefined,
+          status >= 400 ? backendAnswered(status, res) : undefined,
           this.traced([...failed][0]),
         );
         return status;
@@ -704,7 +704,7 @@ export function chatRoutes(ctx: RouteContext) {
       const status = this.localStatus;
       // Only the fallback can have relayed a bad status: a peer's own 4xx threw a PeerStatusError above.
       const bad = fellBack && status >= 400;
-      requests.record(this.t, { ...logged(), offbox: !fellBack, ...(bad ? { status } : {}) }, !bad, bad ? `backend answered ${status}` : undefined, this.traced(fellBack ? decision.model : undefined));
+      requests.record(this.t, { ...logged(), offbox: !fellBack, ...(bad ? { status } : {}) }, !bad, bad ? backendAnswered(status, res) : undefined, this.traced(fellBack ? decision.model : undefined));
       return fellBack ? status : 0;
     }
   }
@@ -845,7 +845,7 @@ export function chatRoutes(ctx: RouteContext) {
       { model, lane, target: "local", forPeer: fromPeer,
         ...(lentStatus >= 400 ? { status: lentStatus } : {}) },
       lentStatus < 400,
-      lentStatus >= 400 ? `backend answered ${lentStatus}` : undefined,
+      lentStatus >= 400 ? backendAnswered(lentStatus, res) : undefined,
     );
   }
 
