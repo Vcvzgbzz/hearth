@@ -40,6 +40,7 @@ export interface Traced {
   actions?: string[];
   plugins?: string[];
   fallbackFrom?: string;
+  system?: RequestTrace["system"];
   images?: true;
   tools?: true;
 }
@@ -196,6 +197,7 @@ export class RequestLog {
       ...opt("plugins", route.plugins ?? (str(fields.plugin) ? [fields.plugin as string] : undefined)),
       ...opt("headers", headers),
       ...opt("fallbackFrom", route.fallbackFrom),
+      ...opt("system", route.system),
       ...opt("images", route.images),
       ...opt("tools", route.tools),
     });

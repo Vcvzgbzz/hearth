@@ -223,6 +223,10 @@ function Scalar({ id, name, f, v, onChange, bad, menu }: {
   if (typeof v === "number" || v === null) {
     return <input id={id} ref={takeFocus(id)} type="number" className={cx(base, "tabular w-36")} value={v ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
   }
+  // A one-line input drops line breaks from the value it is given.
+  if (f?.type === "text" && f.multiline) {
+    return <textarea id={id} ref={takeFocus(id)} rows={5} className={cx(base, "h-auto w-full max-w-2xl resize-y py-1.5 leading-5")} value={v === undefined ? "" : String(v)} onChange={(e) => onChange(e.target.value)} />;
+  }
   return <input id={id} ref={takeFocus(id)} className={cx(base, mono, "w-full max-w-2xl")} placeholder={f?.type === "secret" ? "env:NAME" : undefined}
                 value={v === undefined ? "" : String(v)} onChange={(e) => onChange(e.target.value)} />;
 }

@@ -11,6 +11,27 @@ import type { Logger } from "../observe/log.js";
 import { mergeStats, type Need } from "../routing/stats.js";
 import type { BackendSlot } from "./pool.js";
 
+/** A system prompt to add to a chat, and the id whose `system` it is. */
+export interface Prompt {
+  from: string;
+  text: string;
+  /** Whether a peer that runs the chat is sent it. */
+  toPeers: boolean;
+}
+
+/** `body` with `text` ahead of its opening system message, or as one when it has none. The caller's object is left as it is. */
+export function withPrompt(body: Record<string, unknown>, text: string): Record<string, unknown> {
+  // Not a list of messages: the backend's to refuse.
+  if (!Array.isArray(body.messages)) return body;
+  const [first, ...rest] = body.messages as unknown[];
+  const head = (first ?? {}) as Record<string, unknown>;
+  if (head.role !== "system" && head.role !== "developer") return { ...body, messages: [{ role: "system", content: text }, ...body.messages] };
+  const said = head.content;
+  // One message, not two: many chat templates refuse a system message that is not the first.
+  const content = Array.isArray(said) ? [{ type: "text", text }, ...said] : typeof said === "string" && said !== "" ? `${text}\n\n${said}` : text;
+  return { ...body, messages: [{ ...head, content }, ...rest] };
+}
+
 export class ModelCatalog {
   /** Complained-about ambiguous ids, so a duplicate warns once and not per request. */
   private readonly warned = new Set<string>();
@@ -238,13 +259,29 @@ export class ModelCatalog {
     return { ...payload, ...(seat ?? {}), ...(own ?? {}), ...(params ?? {}), model: wire };
   }
 
-  /** Every advertised id for a backend's `raw` id: its aliases, plus `raw` when it is a first-class id. */
+  /**
+   * The system prompt for a chat that asked for one id and runs as another: the asked id's own, so a
+   * rule or a fallback does not change it, else the one it runs as. An alias does not take its seat's.
+   */
+  promptFor(asked: string, model: string): Prompt | null {
+    const from = this.cfg.models[asked]?.system !== undefined ? asked : model;
+    const r = this.cfg.models[from];
+    return r?.system === undefined ? null : { from, text: r.system, toPeers: r.systemToPeers !== false };
+  }
+
+  /**
+   * Every advertised id for a backend's `raw` id: its aliases, plus `raw` when it is a first-class id.
+   * An alias with a `system` is a second name for the model, not a rename, so it does not hide `raw`.
+   */
   private advertisedIds(raw: string): string[] {
     const ids: string[] = [];
+    let renamed = false;
     for (const [id, route] of Object.entries(this.cfg.models)) {
-      if (route.as === raw && !route.follow) ids.push(id);
+      if (route.as !== raw || route.follow) continue;
+      ids.push(id);
+      renamed ||= route.system === undefined;
     }
-    if (ids.length === 0 || this.cfg.models[raw] !== undefined) ids.push(raw);
+    if (!renamed || this.cfg.models[raw] !== undefined) ids.push(raw);
     return ids;
   }
 
@@ -259,7 +296,7 @@ export class ModelCatalog {
     // Built per call rather than cached: `models` is small, and a cache here
     // would need invalidating on any future config reload.
     for (const [id, route] of Object.entries(this.cfg.models)) {
-      if (route.as === raw && !route.follow) return id;
+      if (route.as === raw && !route.follow && route.system === undefined) return id;
     }
     return raw;
   }
