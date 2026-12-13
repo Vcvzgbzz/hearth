@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { basename, dirname } from "node:path";
 
-import { isCollection, isMap, isScalar, parseDocument, type Document } from "yaml";
+import { type Document, isAlias, isCollection, isMap, isScalar, parseDocument } from "yaml";
 
 import { Refusal } from "../errors.js";
 import { laneDefaults, parseConfig, type HearthConfig, type LaneDefaults } from "./config.js";
@@ -144,6 +144,22 @@ export function maskedText(text: string): string {
     return text;
   }
   return isObj(doc) ? maskSecrets(text, doc).text : text;
+}
+
+/** A config file's text with each model's `system` replaced by its length; text it cannot read comes back as it is. */
+export function withoutPrompts(text: string): string {
+  const src = parseDocument(text);
+  const models = src.get("models");
+  const cuts = new Map<number, [number, number, string]>();
+  for (const { value } of isMap(models) ? models.items : []) {
+    const at = isMap(value) ? value.get("system", true) as unknown : undefined;
+    const node = isAlias(at) ? at.resolve(src) : at;
+    if (!isScalar(node) || !node.range) continue;
+    const [from, to] = node.range;
+    // A block's text runs to the end of its last line, so the line break goes back after the stand-in.
+    cuts.set(from, [from, to, `"<system prompt, ${String(node.value ?? "").length} characters>"${text.slice(from, to).endsWith("\n") ? "\n" : ""}`]);
+  }
+  return splice(text, [...cuts.values()]);
 }
 
 /** A string as a YAML scalar that reads back as that string wherever it is put. */

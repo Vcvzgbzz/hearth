@@ -8,7 +8,8 @@
 export type Ref = "models" | "lanes" | "resources" | "backends" | "peers" | "servers" | "actions";
 
 export type Field =
-  | { type: "text" | "secret"; desc: string; def?: string }
+  | { type: "text"; desc: string; def?: string; /** Edited in a box that keeps line breaks. */ multiline?: true }
+  | { type: "secret"; desc: string; def?: string }
   | { type: "number" | "ms"; desc: string; def?: number | string; min?: number }
   | { type: "bool"; desc: string; def?: boolean }
   | { type: "enum"; desc: string; def?: string; options: string[] }
@@ -146,6 +147,8 @@ export const FIELDS: Record<Scope, Record<string, Field>> = {
     shareAfterMs: ms("A turn joins running turns only once each has run this long. Matters above concurrency 1.", undefined, 0),
     cacheMs: ms("Keep an answer this long and give it to an identical request without running it. 0 keeps none.", 0, 0),
     videoTokens: { type: "number", min: 1, desc: "What one video costs when checking a request fits the context window.", def: 49152 },
+    system: { type: "text", multiline: true, desc: "A system prompt put ahead of the caller's own on every chat that asks for this name." },
+    systemToPeers: { type: "bool", desc: "Send `system` along when a peer runs the request. Off, the peer runs it without the prompt.", def: true },
     params: { type: "object", desc: "Request fields stamped on every call: temperature, top_p and the like.", seed: {} },
     efforts: { type: "object", desc: "Request fields stamped when a call asks for one reasoning_effort, keyed by level, e.g. none: { chat_template_kwargs: { enable_thinking: false } }.", seed: {} },
     stats: { type: "object", scope: "stats", desc: "What the model takes, for one that hasn't loaded or a backend that can't say.", seed: {} },

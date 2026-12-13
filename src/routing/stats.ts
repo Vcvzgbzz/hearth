@@ -112,9 +112,9 @@ const isVideo = (part: Record<string, unknown>): boolean => {
   return typeof url === "string" && /^data:video\//i.test(url);
 };
 
-/** What this chat payload needs, without tokenizing: prompt plus reserved `max_tokens`. */
-export function needsOf(payload: Record<string, unknown>, videoTokens = TOKENS_PER_VIDEO): Need {
-  let text = 0;
+/** What this chat payload needs, without tokenizing: prompt plus reserved `max_tokens`. `system` is a prompt this node adds to it. */
+export function needsOf(payload: Record<string, unknown>, videoTokens = TOKENS_PER_VIDEO, system = ""): Need {
+  let text = system === "" ? 0 : system.length + PER_MESSAGE * CHARS_PER_TOKEN;
   let images = 0;
   let videos = 0;
   const messages = Array.isArray(payload.messages) ? payload.messages : [];
