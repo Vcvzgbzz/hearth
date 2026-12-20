@@ -141,5 +141,19 @@ backends:
   `thinking: { type: adaptive, display: summarized }`: the API otherwise
   returns the thinking empty. The summary comes back as `reasoning_content`.
   The model still decides how much to think, and on an easy prompt it may
-  not think at all. Thinking blocks are not sent back on later turns; the API
-  accepts a conversation without them, tool calls included.
+  not think at all.
+- **Thinking goes back to the model.** An answer that was thought about carries
+  `reasoning_details` beside `reasoning_content`: one sealed entry with the
+  thinking blocks, their signatures and their place in the answer. A client
+  that sends the message back with that field, as OpenRouter-style clients do,
+  lets the model read its own reasoning on the next step of a tool loop. A
+  client that drops the field is still served, but the model then works the
+  same things out again on every step, and that is billed as output each time.
+  Thinking sent back counts as input, read from the prompt cache once written.
+- The API checks thinking against everything that came before it. When a client
+  has changed its system prompt, tools or an earlier message since, the API
+  refuses the request; it is then sent once more with
+  `prefix_mismatch_behavior: drop_block`, which leaves out only the thinking
+  that no longer fits, and the log says `anthropic.stale_thinking_dropped` with
+  what the API said had changed. A client that logs this on every turn is
+  rewriting its history, and pays for the thinking again.

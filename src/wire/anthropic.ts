@@ -53,9 +53,60 @@ export function args(text: unknown): Doc {
   }
 }
 
-/** The last of these, marked as where a cached prefix ends. */
+const isThinking = (b: Doc): boolean => b.type === "thinking" || b.type === "redacted_thinking";
+
+/** The last of these that takes a mark, marked as where a cached prefix ends; a thinking block takes none. */
 function marked<T extends Doc>(items: T[], ttl: CacheTtl): T[] {
-  return items.length === 0 ? items : [...items.slice(0, -1), { ...items.at(-1)!, cache_control: { type: "ephemeral", ...(ttl === "5m" ? {} : { ttl }) } }];
+  const at = items.findLastIndex((b) => !isThinking(b));
+  return items.map((b, i) => (i === at ? { ...b, cache_control: { type: "ephemeral", ...(ttl === "5m" ? {} : { ttl }) } } : b));
+}
+
+/** The `format` of the `reasoning_details` entry that carries an answer's thinking to the caller and back. */
+const SEALED = "hearth-messages-v1";
+
+/**
+ * An answer's thinking as `reasoning_details`, for the caller to send back with the message: the model
+ * reads it on the next step of a tool loop, and without it works the same things out again. A chat
+ * completion has no order among its text, calls and thinking, and the API checks thinking against all
+ * that came before it, so the one entry holds the thinking blocks as they came and where each text (by
+ * its length) and each call (by its id) stood among them. One entry, because clients merge neighbouring
+ * ones and keep a single signature. Null when there is no thinking to keep.
+ */
+function seal(content: Doc[]): Doc[] | null {
+  // Thinking cut off before its signature came is refused when sent back.
+  const whole = (b: Doc): boolean => b.type === "redacted_thinking" || (typeof b.signature === "string" && b.signature !== "");
+  if (!content.some((b) => isThinking(b) && whole(b))) return null;
+  const layout = content.flatMap((b): Doc[] =>
+    isThinking(b) ? (whole(b) ? [b] : []) : b.type === "text" ? [{ type: "text", length: String(b.text ?? "").length }] : b.type === "tool_use" ? [{ type: "tool_use", id: b.id }] : []);
+  return [{ type: "reasoning.encrypted", format: SEALED, index: 0, data: JSON.stringify(layout) }];
+}
+
+/** The blocks of an answer that came with sealed thinking, in the order they came; null when this message carries none. */
+function unseal(details: unknown, said: Doc[], calls: Doc[]): Doc[] | null {
+  const data = list(details).find((d): d is Doc => isObj(d) && d.format === SEALED)?.data;
+  let layout: Doc[];
+  try {
+    layout = list(JSON.parse(String(data))).filter(isObj);
+  } catch {
+    return null;
+  }
+  if (!layout.some(isThinking)) return null;
+  let text = textOf(said);
+  const others = said.filter((b) => b.type !== "text");
+  const left = [...calls];
+  // Text the caller changed no longer splits where it did: it goes where the text began.
+  const edited = layout.reduce((n, b) => n + (b.type === "text" ? Number(b.length) : 0), 0) !== text.length;
+  const out = layout.flatMap((b): Doc[] => {
+    if (isThinking(b)) return [b];
+    if (b.type === "text") {
+      const piece = edited ? text : text.slice(0, Number(b.length));
+      text = text.slice(piece.length);
+      return piece === "" ? [] : [{ type: "text", text: piece }];
+    }
+    const at = left.findIndex((c) => c.id === b.id);
+    return at < 0 ? [] : left.splice(at, 1);
+  });
+  return [...out, ...(text === "" ? [] : [{ type: "text", text }]), ...others, ...left];
 }
 
 /**
@@ -86,7 +137,8 @@ export function toAnthropic(body: Doc, cache: boolean, ttl: CacheTtl = "5m"): Do
     else if (m.role === "assistant") {
       const calls = list(m.tool_calls).flatMap((c): Doc[] =>
         isObj(c) && isObj(c.function) ? [{ type: "tool_use", id: String(c.id ?? ""), name: String(c.function.name ?? ""), input: args(c.function.arguments) }] : []);
-      add("assistant", [...blocks(m.content), ...calls]);
+      const said = blocks(m.content);
+      add("assistant", unseal(m.reasoning_details, said, calls) ?? [...said, ...calls]);
     } else add("user", blocks(m.content));
   }
   let tools = list(body.tools).flatMap((t): Doc[] =>
@@ -122,6 +174,22 @@ export function toAnthropic(body: Doc, cache: boolean, ttl: CacheTtl = "5m"): Do
   };
 }
 
+/** The API's version of a request in which thinking that no longer fits what came before it is left out, not refused. */
+const BINDING_BETA = "thinking-binding-controls-2026-08-01";
+
+/**
+ * Whether a refusal says the thinking sent back was produced under a different history: the system
+ * prompt, the tools or an earlier message has changed since. The API has no code for it, only these words.
+ */
+export const staleThinking = (status: number, said: string): boolean => status === 400 && said.includes("bound to a different conversation");
+
+/** The same request with its stale thinking left out by the API, which keeps what still fits, and the headers that ask for it. */
+export function withoutStale(body: Doc, headers: Record<string, string>): { json: Doc; headers: Record<string, string> } {
+  const beta = [headers["anthropic-beta"], BINDING_BETA].filter(Boolean).join(",");
+  const thinking = isObj(body.thinking) ? body.thinking : { type: "adaptive" };
+  return { json: { ...body, thinking: { ...thinking, block_binding: { prefix_mismatch_behavior: "drop_block" } } }, headers: { ...headers, "anthropic-beta": beta } };
+}
+
 const FINISH: Record<string, string> = { end_turn: "stop", stop_sequence: "stop", max_tokens: "length", tool_use: "tool_calls" };
 
 /**
@@ -144,12 +212,13 @@ export function fromAnthropic(msg: Doc, model: string): Doc {
   const parts = list(msg.content).filter(isObj);
   const text = parts.filter((p) => p.type === "text").map((p) => String(p.text ?? "")).join("");
   const thought = parts.filter((p) => p.type === "thinking").map((p) => String(p.thinking ?? "")).join("");
+  const sealed = seal(parts);
   const calls = parts.filter((p) => p.type === "tool_use").map((p) => ({ id: p.id, type: "function", function: { name: p.name, arguments: JSON.stringify(p.input ?? {}) } }));
   return {
     id: `chatcmpl-${String(msg.id ?? "")}`, object: "chat.completion", created: Math.floor(Date.now() / 1000), model,
     choices: [{
       index: 0,
-      message: { role: "assistant", content: text === "" && calls.length > 0 ? null : text, ...(thought ? { reasoning_content: thought } : {}), ...(calls.length > 0 ? { tool_calls: calls } : {}) },
+      message: { role: "assistant", content: text === "" && calls.length > 0 ? null : text, ...(thought ? { reasoning_content: thought } : {}), ...(sealed ? { reasoning_details: sealed } : {}), ...(calls.length > 0 ? { tool_calls: calls } : {}) },
       finish_reason: FINISH[String(msg.stop_reason)] ?? "stop",
     }],
     usage: usageOf(isObj(msg.usage) ? msg.usage : {}),
@@ -164,6 +233,8 @@ export class AnthropicStream {
   private finish = "stop";
   /** Which tool call each content block is, by the block's index. */
   private readonly calls = new Map<number, number>();
+  /** The answer's blocks as far as they have come, for the thinking to be sealed with at its end. */
+  private readonly content: Doc[] = [];
   /** The usage event, once the answer has ended: sent on only to a caller who asked for it. */
   report: string | null = null;
 
@@ -180,12 +251,15 @@ export class AnthropicStream {
       if (isObj(e.message.usage)) this.usage = { ...e.message.usage };
       return this.chunk({ role: "assistant", content: "" });
     }
+    if (e.type === "content_block_start" && isObj(e.content_block)) this.content[Number(e.index)] = { ...e.content_block };
     if (e.type === "content_block_start" && isObj(e.content_block) && e.content_block.type === "tool_use") {
       const at = this.calls.size;
       this.calls.set(Number(e.index), at);
       return this.chunk({ tool_calls: [{ index: at, id: e.content_block.id, type: "function", function: { name: e.content_block.name, arguments: "" } }] });
     }
     if (e.type === "content_block_delta" && isObj(e.delta)) {
+      const block = this.content[Number(e.index)];
+      for (const k of ["text", "thinking", "signature"]) if (block && typeof e.delta[k] === "string") block[k] = String(block[k] ?? "") + e.delta[k];
       if (e.delta.type === "text_delta") return this.chunk({ content: e.delta.text });
       if (e.delta.type === "thinking_delta") return this.chunk({ reasoning_content: e.delta.thinking });
       if (e.delta.type === "input_json_delta") return this.chunk({ tool_calls: [{ index: this.calls.get(Number(e.index)) ?? 0, function: { arguments: e.delta.partial_json } }] });
@@ -198,7 +272,8 @@ export class AnthropicStream {
     }
     if (e.type === "message_stop") {
       this.report = `data: ${JSON.stringify({ id: this.id, object: "chat.completion.chunk", created: this.created, model: this.model, choices: [], usage: usageOf(this.usage) })}\n\n`;
-      return this.chunk({}, this.finish);
+      const sealed = seal(this.content.filter(isObj));
+      return (sealed ? this.chunk({ reasoning_details: sealed }) : "") + this.chunk({}, this.finish);
     }
     if (e.type === "error" && isObj(e.error)) return streamErrorFrame(502, String(e.error.message ?? "the backend reported an error"));
     return "";
