@@ -426,7 +426,9 @@ the fallback is sent; `null` from it means no counterpart on the fallback's API,
 gets the plugin's own failure. The adapter's `response()` reshapes a 2xx answer; a throw from it is
 a 502 naming the adapter. Each side is held to the adapter plugin's `timeoutMs`; the caller's
 credentials are never handed to the adapter. The adapter's last call is recorded (so the console
-lights the block). This is the automatic way — no second line is needed.
+lights the block). No second line is needed for the
+adapter, but the caller's router must still be one that would send them to the fallback plugin: a caller
+it would refuse there gets the plugin's own failure.
 
 - **Only a plugin target carries one.** `{ plugin: name, adapt: … }` for a plugin the router names,
   and `{ asked: true, adapt: … }` for the plugin a `/plugins/<name>/*` request asks for. A model

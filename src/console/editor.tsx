@@ -424,7 +424,9 @@ export function Picker() {
   const pluginDot = from !== undefined && from !== null && from.node.startsWith("plugin:") && from.handle === "adapt";
   const canAdapt = out?.adapt !== undefined || pluginDot;
   /** Put the adapter on the line this dot belongs to; from a plugin box's dot, ask what that plugin falls back to through it. */
-  const adaptTo = (name: string) => { if (pluginDot) { setFbAdapt(name); return; } if (from) adaptOn(from, name, { x: picking.x, y: picking.y }); pick(null); };
+  const adaptTo = (name: string) => { if (pluginDot) { setFbAdapt(name); setQ(""); return; } if (from) adaptOn(from, name, { x: picking.x, y: picking.y }); pick(null); };
+  // A plugin box's dot offers adapters and nothing else, so typing there looks among them.
+  const reusing = reuse || (pluginDot && q.trim() !== "");
   const dotPlugin = pluginDot && from ? from.node.slice("plugin:".length) : null;
   // What the list offers: an adapter's own outlet offers the plugins it can sit in front of, not a model.
   const pluginPicks = out?.pluginOnly === true;
@@ -436,11 +438,11 @@ export function Picker() {
       <div className="absolute w-72 rounded-xl border border-line bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()}
            style={{ left: Math.min(picking.x, innerWidth - 300), ...(picking.y + 380 > innerHeight ? { bottom: innerHeight - picking.y + 14 } : { top: picking.y + 6 }) }}>
         <div className="border-b border-line p-2">
-          <input autoFocus aria-label="send it to" placeholder="send these requests to…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => {
+          <input autoFocus aria-label="send it to" placeholder={!pluginDot ? "send these requests to…" : fbAdapt !== null ? "find a plugin…" : "find an adapter…"} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => {
                    if (e.key === "Escape") pick(null);
                    // Enter takes the first place that fits what was typed: a model here, else one a peer lends.
-                   const first = pluginPicks ? undefined : models.find((m) => !chat || known?.kind(m) !== "paths");
-                   const lent = pluginPicks ? undefined : peers.find((p) => p.model !== null);
+                   const first = pluginPicks || pluginDot ? undefined : models.find((m) => !chat || known?.kind(m) !== "paths");
+                   const lent = pluginPicks || pluginDot ? undefined : peers.find((p) => p.model !== null);
                    if (e.key !== "Enter" || !q.trim()) return;
                    if (first) send({ kind: "model", model: first });
                    else if (lent) send({ kind: "peer", ...lent });
@@ -452,21 +454,21 @@ export function Picker() {
             <>
               <button className={cx(row, "text-dim")} onClick={() => setFbAdapt(null)}>← back</button>
               <div className={head}>{dotPlugin} falls back, through {fbAdapt}, to</div>
-              {servingPlugins(draft, dotPlugin).map((t) => (
+              {servingPlugins(draft, dotPlugin).filter(hit).map((t) => (
                 <button key={t} className={cx(row, mono)} onClick={() => { change((d) => setFallback(d, dotPlugin, { plugin: t, adapt: fbAdapt }) ?? d); pick(null); }}>{t}</button>
               ))}
             </>
-          ) : canAdapt && (reuse ? (
+          ) : canAdapt && (reusing ? (
             <>
-              <button className={cx(row, "text-dim")} onClick={() => setReuse(false)}>← back to the places</button>
+              <button className={cx(row, "text-dim")} onClick={() => { setReuse(false); setQ(""); }}>{pluginDot ? "← back" : "← back to the places"}</button>
               <div className={head}>reuse an adapter</div>
-              {adapters.map((a) => (
+              {adapters.filter((a) => hit(a.name)).map((a) => (
                 <button key={a.name} className={cx(row, mono)} title={a.use} onClick={() => adaptTo(a.name)}>{a.name}</button>
               ))}
             </>
           ) : (
             <>
-              <div className={head}>an adapter between the line and its plugin</div>
+              <div className={head}>{pluginDot ? "an adapter to a fallback" : "an adapter between the line and its plugin"}</div>
               <button className={row} title="a file, and the entry in hearth.yaml that names it: a trust: code plugin, read at startup"
                       onClick={() => { pick(null); useEdit.setState({ newAdapter: true }); }}>
                 <Plus size={12} className="shrink-0 text-dim" />A new adapter…<span className="ml-auto text-[11px] text-dim">a file, then a restart</span>

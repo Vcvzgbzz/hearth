@@ -716,7 +716,7 @@ export const HubNode = memo(function HubNode({ data }: NodeProps<Node<Hub>>) {
 export type Dest = { /** The hardware its backend runs on, to tell two copies of a model apart at a glance. */ hardware?: { name: string; cpu: boolean }[]; title: string; sub: string; /** `model` or `peer`. */ kind: string; /** A model on a provider's server. */ cloud?: boolean; on?: boolean; /** Not somewhere a chat request can run. */ shut?: boolean; /** A peer that cannot be reached. */ down?: boolean; /** Where its backend's route sends a request it fails, as "model on backend". */ fallback?: string;
   /** On a plugin's box: one right-hand dot for each line that names an adapter, labelled with the line. */
   adaptLines?: { flow: string; step: number; label: string; on?: boolean }[];
-  /** On a plugin's box with no adapter on any line: one dot to put an adapter in front of a line that sends here. */
+  /** On a plugin's box with no adapter on any line: one dot to give it a fallback through an adapter. */
   adaptAny?: boolean;
   /** On the plugin a line's adapter hands its translated request to: one right-hand dot for each such line. */
   adaptIn?: { flow: string; step: number; label: string; on?: boolean }[];
@@ -765,9 +765,9 @@ export const DestNode = memo(function DestNode({ data }: NodeProps<Node<Dest>>) 
         </div>
       )}
       {data.adaptAny === true && (
-        <div className="relative mt-0.5 flex h-4 items-center gap-1 border-t border-line/60 pt-0.5 text-[9px] text-dim" title="put an adapter in front of a line that sends here">
+        <div className="relative mt-0.5 flex h-4 items-center gap-1 border-t border-line/60 pt-0.5 text-[9px] text-dim" title="give this plugin a fallback that is reached through an adapter">
           <span className="shrink-0 rounded border border-dashed border-line px-1 uppercase">adapt</span>
-          <span className="min-w-0 flex-1 truncate">in front of a line</span>
+          <span className="min-w-0 flex-1 truncate">to a fallback</span>
           <Handle type="source" id="adapt" position={Position.Right} className={cx(PORT, "!bg-adapt", "!opacity-100")} style={{ right: -6, top: "50%" }} />
         </div>
       )}

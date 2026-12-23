@@ -24,7 +24,7 @@ const SIDE = { refuse: 66, fastest: 70, place: 28, action: 70 };
 const GAP = 24;
 
 /** What each kind of box is on the small map in the corner: the same theme colours the box itself wears. */
-const MINI: Record<string, string> = { hub: "var(--dim)", flow: "var(--info)", fastest: "var(--pick)", order: "var(--pick)", refuse: "var(--bad)", action: "var(--warn)", adapt: "var(--mcp)", tag: "var(--api)" };
+const MINI: Record<string, string> = { hub: "var(--dim)", flow: "var(--info)", fastest: "var(--pick)", order: "var(--pick)", refuse: "var(--bad)", action: "var(--warn)", adapt: "var(--adapt)", tag: "var(--api)" };
 
 /** How tall the node a line's target is drawn as beside its rule; 0 for a model, a peer or another rule, which are not drawn there. */
 const sideOf = (to: To, order?: End[]): number => (to.kind === "refuse" ? SIDE.refuse : to.kind === "fastest" ? SIDE.fastest + to.of.length * SIDE.place
@@ -130,7 +130,7 @@ function layout(d: UiData, sel: EditSel, edit?: Editing) {
     y += 56;
   }
   // A plugin a line sends to, for the requests made to /plugins/<name>/*, and the right-hand dots its
-  // lines draw: one for each line that names an adapter, or one to put an adapter in front of a line.
+  // lines draw: one for each line that names an adapter, or one to give the plugin a fallback through an adapter.
   const servingKind = (p: string) => (d.plugins?.plugins ?? []).find((x) => x.name === p);
   /** A line of a rule the request was tried or replayed down: the blocks and dots on it light. */
   const wentDown = (flow: string, step: number) => tried !== null && tried.path.some((p) => p.flow === flow && p.step === step);
@@ -163,7 +163,7 @@ function layout(d: UiData, sel: EditSel, edit?: Editing) {
         title: name, kind: pluginHue(d.plugins, name), down: p === undefined || p.state !== "running", sub: p === undefined ? "no plugin of this name" : `a plugin · /plugins/${name}${p.mcp ? p.mcp.path : "/"}`, ...(p?.fallback && { fallback: p.fallback.plugin }),
         ...(adapted.length
           ? { adaptLines: adapted.map((l) => ({ flow: l.flow, step: l.step, label: `${kind} · ${l.step + 1}`, on: wentDown(l.flow, l.step) })) }
-          // One exit dot per box: its adapter's, or else one to put an adapter in front of a line.
+          // One exit dot per box: its adapter's, or else one to give it a fallback through an adapter.
           : chained !== undefined ? {} : lines.length ? { adaptAny: true } : {}),
         ...(chained !== undefined ? { fallbackAdapt: { adapt: chained.adapt } } : {}),
       } satisfies Dest,
@@ -344,8 +344,12 @@ function layout(d: UiData, sel: EditSel, edit?: Editing) {
     return e.source.startsWith("flow:") ? top + RULE.head + n * RULE.row + RULE.row / 2 : top + 50 + n * SIDE.place + SIDE.place / 2;
   };
   const free = nodes.filter((n) => n.type === "dest" && !placed(n.id));
-  // A box that says where it falls back to is a line taller.
-  const room = new Map(free.map((n) => [n.id, (n.data as Dest).fallback ? 82 : 60]));
+  // A box that says where it falls back to is a line taller, and so is one for each adapter dot it carries.
+  const room = new Map(free.map((n) => {
+    const box = n.data as Dest;
+    const dots = (box.adaptLines?.length ?? 0) + (box.fallbackAdapt ? 1 : 0) + (box.adaptAny ? 1 : 0);
+    return [n.id, 60 + (box.fallback ? 22 : 0) + dots * 20];
+  }));
   const level = besideLines(free.map((n) => n.id), (id) => edges.filter((e) => e.target === id).map(leaves), (id) => room.get(id) ?? 60);
   for (const n of free) n.position = { x: n.position.x, y: level.get(n.id) ?? n.position.y };
 
@@ -385,7 +389,7 @@ function layout(d: UiData, sel: EditSel, edit?: Editing) {
     const p = servingKind(a.plugin);
     nodes.push({
       id: to, type: "dest", position: placed(to) ?? { x: adaptToX, y: position.y + ADAPTER_OUT_Y - 20 }, zIndex: 1000, ...(edit ? { draggable: true } : {}),
-      data: { title: a.plugin, kind: pluginHue(d.plugins, a.plugin), on, down: p === undefined || p.state !== "running", sub: p === undefined ? "no plugin of this name" : `a plugin · /plugins/${a.plugin}/ · from the adapter` } satisfies Dest,
+      data: { title: a.plugin, kind: pluginHue(d.plugins, a.plugin), on, down: p === undefined || p.state !== "running", sub: p === undefined ? "no plugin of this name" : `from the adapter · /plugins/${a.plugin}/` } satisfies Dest,
     });
     edges.push({ ...wire(`e:${box}:out`, on, pluginHue(d.plugins, a.plugin)), source: box, sourceHandle: "out", target: to });
   }
