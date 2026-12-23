@@ -6,7 +6,7 @@
 import { ArrowRight, ArrowRightLeft, Play, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { ADAPTER_NOTE, adapterLines, adaptLine, scoped, type Doc } from "./draft.js";
+import { ADAPTER_NOTE, adapterLines, adaptLine, fallbackAdapts, scoped, withFallbackAdapt, type Doc } from "./draft.js";
 import { editSelect, useEdit } from "./editStore.js";
 import { tidy, tint } from "./flowNodes.js";
 import { go, request, useStore } from "./store.js";
@@ -71,6 +71,9 @@ export function AdapterPanel({ name, at }: { name: string; at?: { flow: string; 
   // Every line of every rulebook that hands it a request, read from the draft where there is one, so
   // taking one off is a change to the draft like any drawn line.
   const used = full !== null ? adapterLines(full, name) : a.used;
+  const live = useStore.getState().data?.plugins?.plugins ?? [];
+  const fallbacks = full !== null ? fallbackAdapts(full).filter((f) => f.adapt === name)
+    : live.flatMap((p) => (p.fallback?.adapt === name ? [{ plugin: p.name, to: p.fallback.plugin }] : []));
   const split = a.request !== null && a.response !== null;
   // A line may be in a router's rulebook rather than the one on screen, so the edit is made on the
   // whole draft and the view taken of it again: taking one off must land on that line, not another.
@@ -147,8 +150,8 @@ export function AdapterPanel({ name, at }: { name: string; at?: { flow: string; 
       <div className="mt-1 text-[11px] text-dim">{ADAPTER_NOTE}. The node reads it once, at startup.</div>
 
       <div className="mb-1 mt-4 text-[12px] font-medium">used on</div>
-      {used.length === 0 ? (
-        <div className="text-[12px] text-warn">No line hands a request to it yet: drag a plugin line's dot onto a block, or pick it under a line's "adapt it".</div>
+      {used.length + fallbacks.length === 0 ? (
+        <div className="text-[12px] text-warn">No line or fallback hands a request to it yet: drag a plugin line's dot onto a block, or pick it under a line's "adapt it".</div>
       ) : (
         <ul className="flex flex-col gap-1 text-[12px]">
           {used.map((line) => {
@@ -164,6 +167,15 @@ export function AdapterPanel({ name, at }: { name: string; at?: { flow: string; 
               </li>
             );
           })}
+          {fallbacks.map((f) => (
+            <li key={`fallback:${f.plugin}`} className="flex items-center gap-2 rounded px-1">
+              <span className="min-w-0 flex-1 truncate">
+                <span className={mono}>{f.plugin}</span> falls back to <span className={mono}>{f.to}</span>
+              </span>
+              <button type="button" aria-label={`take ${name} off ${f.plugin}'s fallback`} title={`take it off this fallback: ${f.to} is then sent the same request`}
+                      className="shrink-0 text-dim hover:text-bad" onClick={() => apply((d) => withFallbackAdapt(d, f.plugin, null) ?? d)}><X size={12} /></button>
+            </li>
+          ))}
         </ul>
       )}
       {used.length > 0 && <div className="mt-1 text-[11px] text-dim">Taking it off a line leaves the plugin declared: it is still under <span className={mono}>plugins:</span>, just named by nothing.</div>}
