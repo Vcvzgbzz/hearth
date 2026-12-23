@@ -1,13 +1,14 @@
 /**
  * `hearth report`: what a bug report needs in one file. The version and platform, the config with
  * its secrets taken out, whether it loads, and from the running node its health, its view of the
- * network and its recent log lines. Every secret the config resolves to is scrubbed from all of it.
+ * network and its recent log lines. Every secret the config resolves to is scrubbed from all of it,
+ * and each model's system prompt is left out.
  */
 import { readFileSync } from "node:fs";
 import { arch, platform, release } from "node:os";
 
 import { loadConfig, type HearthConfig } from "../config/config.js";
-import { maskedText } from "../config/configfile.js";
+import { maskedText, withoutPrompts } from "../config/configfile.js";
 
 /** The most recent log lines kept: enough to hold an incident, short enough to paste. */
 export const REPORT_LOG_LINES = 300;
@@ -67,7 +68,7 @@ export async function bugReport(path: string, version: string, asked?: Ask): Pro
   const out: string[] = [
     "# hearth bug report",
     "",
-    "Secrets from the config are replaced. Read it before posting: hostnames, addresses and model names are left in.",
+    "Secrets and system prompts from the config are replaced. Read it before posting: hostnames, addresses and model names are left in.",
     "",
     `- hearth ${version}`,
     `- node ${process.version}, ${platform()} ${release()} ${arch()}`,
@@ -89,7 +90,7 @@ export async function bugReport(path: string, version: string, asked?: Ask): Pro
     } catch (e) {
       loads = `does not load: ${e instanceof Error ? e.message : String(e)}`;
     }
-    out.push(`## Config (${path}, ${loads})`, "", "```yaml", maskedText(text).trimEnd(), "```", "");
+    out.push(`## Config (${path}, ${loads})`, "", "```yaml", withoutPrompts(maskedText(text)).trimEnd(), "```", "");
   }
   if (cfg !== null) {
     const base = nodeUrl(cfg);
