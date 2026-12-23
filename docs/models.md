@@ -137,6 +137,51 @@ models:
   the id means the same thing wherever it lands. Put a template switch on the
   seat, not on an id that may spill over to a peer.
 
+## A name with its own system prompt
+
+`system` puts a system prompt on every chat that asks for a name. Give it to an
+alias and the model gains a second name that answers in its own way, with no
+second process, while everything that asks for the model itself gets it as it
+is:
+
+```yaml
+models:
+  my-model:
+    backend: swap
+  support:
+    backend: swap
+    as: my-model
+    system: |
+      You help people use the app.
+      Keep answers short.
+```
+
+- It goes ahead of the caller's own system prompt, in the same message, since
+  many chat templates refuse a second one. A caller that sends none gets one.
+- **The name asked for decides.** A rule or a fallback that runs `support` as
+  another model still sends `support`'s prompt. A name without one takes the
+  prompt of the model a rule runs it as; an alias does not take its `as`
+  model's.
+- It counts towards the context window and the model's `pool`, and it is part
+  of what `cacheMs` compares.
+- A peer that runs the request is sent it too. `systemToPeers: false` keeps it
+  on this node: the peer still runs the request, without the prompt, so a
+  conversation that moves to a peer answers without it for those turns, and
+  those answers are not kept. To keep such a name here altogether, do not map it
+  under any peer's `models`. A cloud backend is always sent it.
+- A model you lend carries its prompt to whoever borrows it, ahead of theirs.
+  Lend the model's plain name to leave it out.
+- It is not a secret. A model can be talked into repeating its prompt, so put
+  nothing in it that a caller may not read. A request's trace names whose prompt
+  was added, never its text, and `hearth report` leaves the text out.
+- An alias with a `system` does not hide the id it runs as from `/v1/models`,
+  as a plain rename does.
+- The alias is a name of its own: `backend`, `params`, `lane` and `price` are
+  not taken from the model it runs as, so repeat the ones you rely on.
+- Chats only: `/v1/chat/completions` and `/v1/messages`. `/v1/completions`,
+  `/v1/responses` and the other passthrough paths go out as they came. The
+  canary's probes do not carry it.
+
 ## Keeping answers
 
 `cacheMs` on a model keeps each answer for that long. A request that names the

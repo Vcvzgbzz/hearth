@@ -21,6 +21,7 @@ import { type Timing, type Traced, firstByte, notRun } from "../observe/requestl
 import { REQUESTS_KEPT } from "../observe/requests.js";
 import type { RequestTrace } from "../observe/uidata.js";
 import { type Resolution, type World, mayLeave, resolve } from "../routing/route.js";
+import { withPrompt } from "../queue/models.js";
 import type { BackendSlot } from "../queue/pool.js";
 import { fitOutput, type Need, needsOf, unfit } from "../routing/stats.js";
 import { send } from "../wire/upstream.js";
@@ -80,6 +81,10 @@ export function chatRoutes(ctx: RouteContext) {
     const refusal = degraded(model);
     if (refusal) throw refusal;
   }
+
+  /** What a chat running as `model` needs there, the system prompt this node adds to it included. */
+  const sizeOf = (payload: Record<string, unknown>, model: string, asked = model): Need =>
+    needsOf(payload, cfg.models[model]?.videoTokens, pool.models.promptFor(asked, model)?.text);
 
   /** Sends a chat completion to a local backend, emulating another server's answers if the route asks. */
   async function sendLocal(to: BackendConfig, model: string, payload: Record<string, unknown>, res: ServerResponse, opts: { signal: AbortSignal; /** Where a stream's usage is counted, for a backend that reports it only when asked. */ count?: Meter } & ReturnType<typeof backendDeadline>, spare = false): Promise<number> {
@@ -349,6 +354,8 @@ export function chatRoutes(ctx: RouteContext) {
     private ranOn = "";
     /** Actions already set off: each runs once per request, however many times it is re-routed. */
     private readonly fired = new Set<string>();
+    /** Whose system prompt it was last sent with, or that it was held back; for its trace. */
+    private system: Traced["system"];
     /** Models whose own limits this request has been held to. */
     private readonly limited = new Set<string>();
 
@@ -360,7 +367,7 @@ export function chatRoutes(ctx: RouteContext) {
       this.talk = worlds.conversation(caller, asked, payload);
       const talk = this.talk;
       this.world = {
-        ...worlds.worldFor(caller, lane, needsOf(payload, cfg.models[asked]?.videoTokens), worlds.rulesFor(caller), headers),
+        ...worlds.worldFor(caller, lane, sizeOf(payload, asked), worlds.rulesFor(caller), headers),
         // Only a later turn is held to where the conversation started; an opening turn is decided afresh.
         ...(talk?.later ? { pinned: (flow: string) => worlds.pinned(flow, talk.key) } : {}),
         // A plugin asked to keep this request on this machine: no peer, no cloud provider.
@@ -460,7 +467,17 @@ export function chatRoutes(ctx: RouteContext) {
         ...(d ? { path: d.path, reason: d.reason, actions: d.actions.map((a) => a.name) } : {}),
         ...(this.r.plugins ? { plugins: this.r.plugins.active.map((p) => p.name) } : {}),
         ...(from !== undefined && from !== this.model ? { fallbackFrom: from } : {}),
+        ...(this.system ? { system: this.system } : {}),
       };
+    }
+
+    /** The request as it is sent: with the system prompt this node adds, unless a peer is not to have it. */
+    private prompted(toPeer: boolean): Record<string, unknown> {
+      const prompt = pool.models.promptFor(this.r.asked, this.model);
+      if (prompt === null) { this.system = undefined; return this.r.payload; }
+      const held = toPeer && !prompt.toPeers;
+      this.system = { from: prompt.from, ...(held ? { held: true as const } : {}) };
+      return held ? this.r.payload : withPrompt(this.r.payload, prompt.text);
     }
 
     /** The plugins that run once a request is routed; one that changes it, or keeps it here, has it routed once more. */
@@ -490,7 +507,7 @@ export function chatRoutes(ctx: RouteContext) {
       this.lane = after.req.lane;
       // Changed after routing: routed once more, so a bigger prompt or a request kept here lands where it fits.
       if (changed || (p.stayLocal && p.hook.leaves)) {
-        const again = resolve(asked, { ...this.world, need: needsOf(payload, cfg.models[asked]?.videoTokens), ...(p.stayLocal ? { keepHere: offHere } : {}) });
+        const again = resolve(asked, { ...this.world, need: sizeOf(payload, asked), ...(p.stayLocal ? { keepHere: offHere } : {}) });
         if (again.target === "unavailable" || again.target !== this.decision.target || again.model !== this.decision.model) {
           this.decision = again;
           this.land(again);
@@ -510,7 +527,7 @@ export function chatRoutes(ctx: RouteContext) {
       } else if (decision.target === "local") {
         worlds.using(model, res);
       }
-      this.need = needsOf(payload, cfg.models[model]?.videoTokens);
+      this.need = sizeOf(payload, model, asked);
       this.t = firstByte(res, { enqueuedAt: Date.now(), startedAt: 0, meter: meter(res), need: Math.max(0, (this.need?.tokens ?? 0) - (this.need?.output ?? 0)) });
       if (decision.target === "unavailable") {
         // Refusing is the point: the flow's own words, with why a peer was passed over when one was.
@@ -540,10 +557,13 @@ export function chatRoutes(ctx: RouteContext) {
      * keeping this answer. A stream opened early to report queue position is neither kept nor answered from one.
      */
     private fromCache(): boolean {
-      const { payload, res, onPosition, caller } = this.r;
+      const { payload, asked, res, onPosition, caller } = this.r;
       const keepMs = cfg.models[this.model]?.cacheMs ?? 0;
       if (keepMs <= 0 || onPosition !== undefined) return false;
-      const key = answers.key(this.model, payload);
+      const prompt = pool.models.promptFor(asked, this.model);
+      // Whether the prompt reaches it depends on who ends up running it, which no key can say beforehand.
+      if (prompt !== null && !prompt.toPeers && this.decision.target === "peer") return false;
+      const key = answers.key(this.model, prompt === null ? payload : withPrompt(payload, prompt.text));
       const hit = answers.get(key);
       if (hit === null) {
         answers.keep(res, key, keepMs);
@@ -557,11 +577,11 @@ export function chatRoutes(ctx: RouteContext) {
 
     /** Send it to the backend here that serves the current model. */
     private async runLocal(spare = false): Promise<void> {
-      const { payload, res, signal } = this.r;
+      const { res, signal } = this.r;
       const local = this.local;
       this.ranOn = local.name;
       await local.state.ensureFresh();
-      this.localStatus = await sendLocal(local.cfg, this.model, payload, res, { signal, ...backendDeadline(local.cfg), ...(local.cfg.cloud && this.t.meter ? { count: this.t.meter } : {}) }, spare);
+      this.localStatus = await sendLocal(local.cfg, this.model, this.prompted(false), res, { signal, ...backendDeadline(local.cfg), ...(local.cfg.cloud && this.t.meter ? { count: this.t.meter } : {}) }, spare);
     }
 
     /**
@@ -594,7 +614,7 @@ export function chatRoutes(ctx: RouteContext) {
           }
         }
         // Refused here only on reported limits, before queueing or evicting; the backend stays the authority.
-        const fitted = fitOutput(pool.models.statsFor(model), needsOf(payload, cfg.models[model]?.videoTokens), payload);
+        const fitted = fitOutput(pool.models.statsFor(model), sizeOf(payload, model, asked), payload);
         const tooMuch = unfit(pool.models.statsFor(model), fitted);
         if (tooMuch !== null) {
           requests.record(this.t, { model, lane, caller, backend: local.name, target: "local" }, false, tooMuch, this.traced([...failed][0]));
@@ -639,7 +659,7 @@ export function chatRoutes(ctx: RouteContext) {
 
     /** Run it on the peer the flow chose; one that fails before the first byte is retried here. */
     private async runOnPeer(decision: Extract<Resolution, { target: "peer" }>): Promise<number> {
-      const { payload, asked, caller, res, signal, id } = this.r;
+      const { asked, caller, res, signal, id } = this.r;
       const peer = peers.config(decision.peer)!;
       let fellBack = false;
       log.debug("route.peer", { model: this.model, peer: decision.peer, reason: decision.reason });
@@ -656,7 +676,7 @@ export function chatRoutes(ctx: RouteContext) {
           async () => {
             this.t.startedAt = Date.now();
             // The peer's id, with the route's params still applied.
-            const body = pool.models.outboundBody(this.model, payload, decision.theirModel);
+            const body = pool.models.outboundBody(this.model, this.prompted(true), decision.theirModel);
             const over = peers.sent(peer.name, decision.theirModel);
             try {
               const up = await send(`${peer.url}/v1/chat/completions`, {
@@ -766,7 +786,7 @@ export function chatRoutes(ctx: RouteContext) {
     const caller = c.caller;
     if (fromPeer !== null) {
       // A borrower's oversized request gets the local path's 4xx before it is queued.
-      const why = unfit(pool.models.statsFor(model), fitOutput(pool.models.statsFor(model), needsOf(payload, cfg.models[model]?.videoTokens), payload));
+      const why = unfit(pool.models.statsFor(model), fitOutput(pool.models.statsFor(model), sizeOf(payload, model), payload));
       if (why !== null) throw new Refusal(400, `${model} ${why}`);
     }
 
@@ -815,6 +835,8 @@ export function chatRoutes(ctx: RouteContext) {
       });
       return;
     }
+    const prompt = pool.models.promptFor(model, model);
+    const lent: Traced = prompt === null ? {} : { system: { from: prompt.from } };
     // A peer running a model here is that model in use.
     worlds.using(model, res);
 
@@ -826,17 +848,17 @@ export function chatRoutes(ctx: RouteContext) {
     try {
       await serving.scheduler.submit(
         // Peers are capped per backend, whether or not apiKeys are set.
-        { lane, model, caller, ...limits.capFor(fromPeer, model), signal: ctrl.signal, tokens: pool.models.poolTokens(model, needsOf(payload, cfg.models[model]?.videoTokens)) },
+        { lane, model, caller, ...limits.capFor(fromPeer, model), signal: ctrl.signal, tokens: pool.models.poolTokens(model, sizeOf(payload, model)) },
         async () => {
           t.startedAt = Date.now();
           await serving.state.ensureFresh();
-          // A lent request gets the same id rewrite and params as a local one.
-          lentStatus = await sendLocal(serving.cfg, model, payload, res, { signal: ctrl.signal, ...backendDeadline(serving.cfg) });
+          // A lent request gets the same id rewrite, params and system prompt as a local one.
+          lentStatus = await sendLocal(serving.cfg, model, prompt === null ? payload : withPrompt(payload, prompt.text), res, { signal: ctrl.signal, ...backendDeadline(serving.cfg) });
         },
       );
     } catch (e) {
       // Log lent failures too.
-      requests.record(t, { model, lane, target: "local", forPeer: fromPeer }, false, e);
+      requests.record(t, { model, lane, target: "local", forPeer: fromPeer }, false, e, lent);
       throw e;
     }
     // Lent capacity is the thing you most want a record of.
@@ -846,6 +868,7 @@ export function chatRoutes(ctx: RouteContext) {
         ...(lentStatus >= 400 ? { status: lentStatus } : {}) },
       lentStatus < 400,
       lentStatus >= 400 ? `backend answered ${lentStatus}` : undefined,
+      lent,
     );
   }
 

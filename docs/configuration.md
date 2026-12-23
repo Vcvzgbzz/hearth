@@ -57,6 +57,8 @@ which rewrites it in place, comments kept, with the original saved beside it.
 | `models.<id>.kind` | `chat` | what kind of request the model takes (`chat`, `embeddings`, `rerank`, `image`, …). A plugin's model slot is offered only models of the kind it needs. See [Model slots](plugins.md#model-slots) |
 | `models.<id>.lane` | the client's | lane this model's requests queue in, over the one the client asked for |
 | `models.<id>.as` | unset | the id this one goes out as: an alias for another model. See [Advertising a nicer id](models.md#advertising-a-nicer-id-than-the-backend-uses) |
+| `models.<id>.system` | unset | a system prompt put ahead of the caller's own on every chat that asks for this name. Chat models only; blank is unset. See [A name with its own system prompt](models.md#a-name-with-its-own-system-prompt) |
+| `models.<id>.systemToPeers` | `true` | send `system` along when a peer runs the request. `false`: the peer runs it without the prompt |
 | `models.<id>.params` | unset | request fields stamped on every call (`temperature`, `reasoning_effort`, …). See [One resident model, several ids](models.md#one-resident-model-several-ids-different-defaults) |
 | `models.<id>.efforts` | unset | request fields stamped when a call asks for one `reasoning_effort`, keyed by level. See [A model with its own thinking switch](models.md#a-model-with-its-own-thinking-switch) |
 | `flows.<name>.inputs` | none | the ids whose requests enter this flow. An id enters at most one. See [Flows](routing.md#flows) |

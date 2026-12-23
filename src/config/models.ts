@@ -28,6 +28,10 @@ export interface ModelRoute {
    * lever for a model whose template has another switch. Read on the asked id and on the seat it lands on.
    */
   efforts?: Record<string, Record<string, unknown>>;
+  /** A system prompt put ahead of the caller's own on every chat that asks for this id; see `promptFor`. */
+  system?: string;
+  /** false keeps `system` on this node: a peer still runs the request, without it. */
+  systemToPeers?: false;
   /** The lane every request for this id queues in, over the client's; null lets the client choose. */
   lane: string | null;
   /** What this model can take when nothing can be asked; observed values win field by field. */
@@ -104,6 +108,14 @@ export function modelEfforts(raw: unknown, id: string): Record<string, Record<st
     if (p !== null) out[level] = p;
   }
   return Object.keys(out).length === 0 ? null : out;
+}
+
+/** `system`, trimmed, or undefined when it is blank; refused on a model that does not chat. */
+export function modelSystem(entry: Record<string, unknown>, id: string): string | undefined {
+  const text = str(entry.system, `models.${id}.system`, "").trim();
+  if (text === "") return undefined;
+  if (entry.kind !== undefined && entry.kind !== "chat") throw bad(`models.${id}.system`, `is for a chat model, and this one's kind is ${String(entry.kind)}`);
+  return text;
 }
 
 /** A model's own slot count, or null to take its backend's. */
