@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parse as parseYaml } from "yaml";
 
 import { type Action, actionDecls } from "../routing/actions.js";
-import { declaredStats, type Emulation, EMULATIONS, modelConcurrency, modelEfforts, modelParams, modelPool, modelPrice, type ModelRoute, NOTE_MAX } from "./models.js";
+import { declaredStats, type Emulation, EMULATIONS, modelConcurrency, modelEfforts, modelParams, modelPool, modelPrice, modelSystem, type ModelRoute, NOTE_MAX } from "./models.js";
 import { activityDecl, BACKEND_FORMATS, type BackendConfig, type BackendFormat, backendUrl, cacheTtl, dropList, holdDecl, layoutDecl, residentDecl, type ResourceDecl, routeList, type ServerDecl, warmSource } from "./backends.js";
 import { type CanaryConfig, canaryDecl } from "./canary.js";
 import { FIELDS, SECTION_KEYS } from "./fields.js";
@@ -556,6 +556,9 @@ export function parseConfig(raw: unknown): HearthConfig {
     if (entry.videoTokens !== undefined) {
       models[id].videoTokens = count(entry.videoTokens, `models.${id}.videoTokens`, 1);
     }
+    const system = modelSystem(entry, id);
+    if (system !== undefined) models[id].system = system;
+    if (!bool(entry.systemToPeers, `models.${id}.systemToPeers`, true)) models[id].systemToPeers = false;
     const efforts = modelEfforts(entry.efforts, id);
     if (efforts !== null) models[id].efforts = efforts;
   }

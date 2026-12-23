@@ -241,6 +241,8 @@ export interface RequestTrace {
   headers?: Record<string, string>;
   /** The model it tried first, when it ran as another after that one failed. */
   fallbackFrom?: string;
+  /** The model whose system prompt this node added to it, or, `held`, kept from the peer it was sent to. Never the prompt. */
+  system?: { from: string; held?: true };
   /** A chat request that carried images, or offered tools: what routing read of it besides its size. */
   images?: true;
   tools?: true;

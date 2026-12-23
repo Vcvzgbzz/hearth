@@ -265,6 +265,9 @@ it, you get a `400` naming both numbers before anything is queued or evicted —
 and a borrower who asks anyway gets the same `400` from the lender, rather than a
 swap and a wasted load.
 
+A lent model with a [`system`](models.md#a-name-with-its-own-system-prompt) sends
+its prompt ahead of the borrower's, and it counts towards that size.
+
 When only the reserved output overflows, the local model shrinks `max_tokens` to
 the room the prompt leaves instead of refusing: an agent that always asks for 32k
 gets a shorter cap, not a dead turn. A prompt that leaves under 1024 tokens is
