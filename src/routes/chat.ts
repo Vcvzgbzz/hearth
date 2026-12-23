@@ -8,7 +8,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { type ActionFacts, actionDecls } from "../routing/actions.js";
 import { PeerStatusError, QueueFullError, Refusal } from "../errors.js";
-import { relayAnthropic, toAnthropic } from "../wire/anthropic.js";
+import { relayAnthropic, staleThinking, toAnthropic, withoutStale } from "../wire/anthropic.js";
 import { type BackendConfig, backendAuth } from "../config/backends.js";
 import type { HearthConfig } from "../config/config.js";
 import { callerDecls, flowsFor, routerDecls } from "../config/flows.js";
@@ -94,7 +94,17 @@ export function chatRoutes(ctx: RouteContext) {
     const reach = { ...deadline, headers: backendAuth(to.format, to.key, to.headers) };
     const sent = pool.models.outboundBody(model, payload);
     if (to.format === "anthropic") {
-      const up = await send(`${url}/v1/messages`, { json: toAnthropic(sent, to.promptCache, to.promptCacheTtl), ...reach });
+      const body = toAnthropic(sent, to.promptCache, to.promptCacheTtl);
+      let up = await send(`${url}/v1/messages`, { json: body, ...reach });
+      if (up.status === 400) {
+        const said = await up.text();
+        up = { ...up, text: async () => said };
+        // A caller that rewrites its history sends the same thinking on every turn after, and each would be refused.
+        if (staleThinking(up.status, said)) {
+          log.warn("anthropic.stale_thinking_dropped", { model, backend: to.name, said: said.slice(0, 1000) });
+          up = await send(`${url}/v1/messages`, { ...reach, ...withoutStale(body, reach.headers) });
+        }
+      }
       if (to.key && refusedKey(up.status) && !res.headersSent) { await up.text(); throw new BackendFailed(502, KEY_REFUSED); }
       if (spare && up.status >= 500 && !res.headersSent) throw new BackendFailed(up.status, (await up.text()).slice(0, 200));
       const asks = typeof sent.stream_options === "object" && sent.stream_options !== null && (sent.stream_options as Record<string, unknown>).include_usage === true;

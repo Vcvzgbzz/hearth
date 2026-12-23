@@ -8,6 +8,9 @@
  *   - an answer a chat-completions client cannot read: text, tool calls, finish reason, usage
  *   - a stream that loses a delta, never ends, or reports usage to a caller who did not ask
  *   - the key sent as a bearer token, which this API does not read
+ *   - thinking lost between the steps of a tool loop: its signature not handed to the caller, or not
+ *     sent back with the blocks around it in their own order, so the model works it all out again
+ *   - a conversation stuck for good once its history changed under thinking it sends back
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -98,18 +101,54 @@ assert.deepEqual(answer.choices[0]!.message, { role: "assistant", content: "look
 assert.equal(answer.choices[0]!.finish_reason, "tool_calls");
 assert.deepEqual(answer.usage, { prompt_tokens: 105, completion_tokens: 7, total_tokens: 112, prompt_tokens_details: { cached_tokens: 90, cache_write_tokens: 5 } }, "input counts the cached part too, and says how much of it was read and how much written");
 
+// The thinking behind an answer comes back with it, sealed, and goes out again where it stood: the model reads it instead of redoing it.
+const deep = [
+  { type: "thinking", thinking: "first", signature: "sig-1" },
+  { type: "text", text: "one é" },
+  { type: "thinking", thinking: "", signature: "sig-2" },
+  { type: "redacted_thinking", data: "opaque" },
+  { type: "text", text: "two" },
+  { type: "tool_use", id: "tu_1", name: "look", input: { q: "a" } },
+  { type: "tool_use", id: "tu_2", name: "look", input: { q: "b" } },
+];
+const told = (fromAnthropic({ id: "msg_1", stop_reason: "tool_use", content: deep, usage: {} }, "big") as { choices: { message: Doc }[] }).choices[0]!.message;
+assert.equal(told.content, "one étwo");
+assert.equal(told.reasoning_content, "first");
+const sealed = told.reasoning_details as Doc[];
+assert.deepEqual([sealed.length, sealed[0]!.type, typeof sealed[0]!.data], [1, "reasoning.encrypted", "string"], "one opaque entry, of a kind chat clients keep and never merge");
+const results = [{ role: "tool", tool_call_id: "tu_1", content: "A" }, { role: "tool", tool_call_id: "tu_2", content: "B" }];
+const resent = (turn: Doc): Doc[] => (toAnthropic({ model: "m", messages: [{ role: "user", content: "go" }, turn, ...results] }, false) as Sent).messages[1]!.content;
+assert.deepEqual(resent(told), deep, "every block, unchanged and in its own order");
+assert.deepEqual(resent({ ...told, content: "edited" }), [deep[0], { type: "text", text: "edited" }, deep[2], deep[3], deep[5], deep[6]], "a caller's own edit of the text stands");
+assert.deepEqual(resent({ ...told, tool_calls: (told.tool_calls as Doc[]).slice(1) }), [...deep.slice(0, 5), deep[6]], "a call the caller left out stays out");
+assert.deepEqual(resent({ ...told, reasoning_details: undefined }), [{ type: "text", text: "one étwo" }, deep[5], deep[6]], "a caller who keeps none is served as before");
+for (const data of ["not json", "{}", "[1]", '[{"type":"tool_result","tool_use_id":"x"}]']) {
+  assert.deepEqual(resent({ ...told, reasoning_details: [{ ...sealed[0], data }] }), [{ type: "text", text: "one étwo" }, deep[5], deep[6]], `nothing but thinking is taken from what a caller sends: ${data}`);
+}
+assert.ok(!("reasoning_details" in (fromAnthropic({ content: [{ type: "text", text: "hi" }] }, "big") as { choices: { message: Doc }[] }).choices[0]!.message), "no thinking, nothing added");
+const cut = (fromAnthropic({ content: [...deep.slice(0, 2), { type: "thinking", thinking: "cut o", signature: "" }] }, "big") as { choices: { message: Doc }[] }).choices[0]!.message;
+assert.deepEqual(resent(cut), deep.slice(0, 2), "thinking that was cut off before its signature is not sent back");
+// The API refuses a cache mark on a thinking block: a turn that ends on one is marked before it.
+const ending = (fromAnthropic({ content: [deep[1], deep[0]] }, "big") as { choices: { message: Doc }[] }).choices[0]!.message;
+assert.deepEqual((toAnthropic({ model: "m", messages: [{ role: "user", content: "go" }, ending, { role: "user", content: "on" }] }, true) as Sent).messages[1]!.content, [{ ...deep[1], cache_control: { type: "ephemeral" } }, deep[0]]);
+
 // Through a node, against a server that speaks Messages and nothing else.
-const got: { path: string; key: unknown; bearer: unknown; version: unknown; body: Doc }[] = [];
+const got: { path: string; key: unknown; bearer: unknown; version: unknown; beta: unknown; body: Doc }[] = [];
 const provider = createServer(async (req, res) => {
   let raw = "";
   for await (const c of req) raw += c;
   const body = (raw ? JSON.parse(raw) : {}) as Doc;
-  got.push({ path: req.url ?? "", key: req.headers["x-api-key"], bearer: req.headers.authorization, version: req.headers["anthropic-version"], body });
+  got.push({ path: req.url ?? "", key: req.headers["x-api-key"], bearer: req.headers.authorization, version: req.headers["anthropic-version"], beta: req.headers["anthropic-beta"], body });
   const say = (status: number, o: unknown) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
   if (req.headers["x-api-key"] !== "provider-secret") return say(401, { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } });
   if (req.url === "/v1/models") return say(200, { data: [{ id: "their-model" }] });
   if (req.url !== "/v1/messages") return say(404, { type: "error", error: { type: "not_found_error", message: "no" } });
   if (body.max_tokens === 1) return say(400, { type: "error", error: { type: "invalid_request_error", message: "max_tokens: too small" } });
+  // Thinking sent back after something before it changed: refused, unless the request says to leave it out.
+  const thinks = body.thinking as { block_binding?: Doc } | undefined;
+  if (JSON.stringify(body.messages).includes("sig-stale") && thinks?.block_binding?.prefix_mismatch_behavior !== "drop_block") {
+    return say(400, { type: "error", error: { type: "invalid_request_error", message: "messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation. The `system` prompt differs." } });
+  }
   const usage = { input_tokens: 3, cache_read_input_tokens: 40, cache_creation_input_tokens: 2, output_tokens: 6 };
   if (!body.stream) return say(200, { id: "msg_2", type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: "from afar" }], usage });
   res.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -122,6 +161,12 @@ const provider = createServer(async (req, res) => {
   ev("content_block_start", { index: 1, content_block: { type: "tool_use", id: "tu_9", name: "look", input: {} } });
   for (const partial_json of ["{\"q\":", "\"z\"}"]) ev("content_block_delta", { index: 1, delta: { type: "input_json_delta", partial_json } });
   ev("content_block_stop", { index: 1 });
+  if (body.thinking) {
+    ev("content_block_start", { index: 2, content_block: { type: "thinking", thinking: "", signature: "" } });
+    for (const thinking of ["hm ", "yes"]) ev("content_block_delta", { index: 2, delta: { type: "thinking_delta", thinking } });
+    for (const signature of ["sig-", "live"]) ev("content_block_delta", { index: 2, delta: { type: "signature_delta", signature } });
+    ev("content_block_stop", { index: 2 });
+  }
   ev("message_delta", { delta: { stop_reason: "tool_use" }, usage: { output_tokens: 6 } });
   ev("message_stop", {});
   res.end();
@@ -192,6 +237,26 @@ try {
   // Priced at a dollar a token in, a tenth of that for a cache read and twice it for a cache write: 9 fresh, 120 read, 6 written.
   const page = (await (await fetch(`${url}/ui/data`, { headers: ours })).json()) as { keys: { label: string; today: { cost: number } }[] };
   assert.equal(page.keys.find((k) => k.label === "app")!.today.cost, 33, "input read from and written to the cache is each priced as such");
+
+  // A stream seals its thinking too, and the next step of the loop carries it back.
+  type Chunk = { choices: { delta: Doc }[] };
+  const read = async (more: Doc): Promise<Doc[]> => (await (await chat({ stream: true, reasoning_effort: "high", ...more })).text()).trim().split("\n\n").map((e) => e.slice(6)).filter((e) => e !== "[DONE]").map((e) => (JSON.parse(e) as Chunk).choices[0]!.delta);
+  const kept = (await read({})).flatMap((d) => (d.reasoning_details ?? []) as Doc[]);
+  assert.equal(kept.length, 1);
+  const turn = { role: "assistant", content: "from afar é✓", tool_calls: [{ id: "tu_9", type: "function", function: { name: "look", arguments: "{\"q\":\"z\"}" } }], reasoning_details: kept };
+  const next = [{ role: "user", content: "hi" }, turn, { role: "tool", tool_call_id: "tu_9", content: "found" }];
+  await read({ messages: next });
+  const back = got.at(-1)!;
+  assert.deepEqual((unmarked(back.body.messages) as { content: Doc[] }[])[1]!.content, [{ type: "text", text: "from afar é✓" }, { type: "tool_use", id: "tu_9", name: "look", input: { q: "z" } }, { type: "thinking", thinking: "hm yes", signature: "sig-live" }]);
+  assert.equal(back.beta, undefined, "nothing extra is asked while the history stands");
+
+  // History that changed under its thinking would be refused on every later turn: it is sent once more without what no longer fits.
+  const stale = [{ ...kept[0], data: String(kept[0]!.data).replace("sig-live", "sig-stale") }];
+  const before = got.length;
+  const recovered = await chat({ reasoning_effort: "high", messages: [next[0], { ...turn, reasoning_details: stale }, next[2]] });
+  assert.equal(recovered.status, 200, await recovered.clone().text());
+  assert.equal(got.length - before, 2);
+  assert.deepEqual([got.at(-1)!.beta, got.at(-1)!.body.thinking], ["thinking-binding-controls-2026-08-01", { type: "adaptive", display: "summarized", block_binding: { prefix_mismatch_behavior: "drop_block" } }]);
 
   const small = await chat({ max_tokens: 1 });
   assert.equal(small.status, 400);
