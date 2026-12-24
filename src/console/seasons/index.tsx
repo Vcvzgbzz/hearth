@@ -8,6 +8,7 @@ import type { JSX } from "react";
 
 import type { Holiday, Season } from "../season.js";
 import { christmas } from "./christmas.js";
+import { independence } from "./independence.js";
 import { newYear } from "./newYear.js";
 import { SMOKES } from "./smokes.js";
 
@@ -16,6 +17,7 @@ export type SeasonArt = { label: string; Logo?: () => JSX.Element; Map?: () => J
 
 export const SEASONS: Partial<Record<Holiday, SeasonArt>> = {
   "new-year": newYear,
+  independence,
   christmas,
 };
 

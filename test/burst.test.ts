@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 
-import { clear, climb, emptySky, RING, RISE, slant, spot, tend, unmarked, UP, type Moment } from "../src/console/seasons/burst.js";
+import { clear, climb, emptySky, RING, RISE, slant, spot, tend, unmarked, UP, WILLOW, type Moment } from "../src/console/seasons/burst.js";
 import type { Box } from "../src/console/seasons/mapView.js";
 
 const view = { x: -100, y: 50, w: 1000, h: 800 };
@@ -77,9 +77,31 @@ const lots = (seed: number) => () => { seed = (seed * 16807) % 2147483647; retur
   assert.equal(RING.sparks(own, RING.life, 45).length, 0);
 }
 
-// --- a form's sparks ask nothing of the form they came from ------------------------------
+// --- the willow opens upward, then sinks; what it sheds stays put, and it goes out --------
 {
-  const { sparks, draws } = RING;
+  const rand = lots(11), own = Array.from({ length: WILLOW.draws }, rand);
+  const heads = (s: number) => WILLOW.sparks(own, s, 45).filter((p) => p.tone === 1);
+  assert.ok(WILLOW.sparks(own, 0, 45).every((s) => Math.hypot(s.x, s.y) < 1e-9));
+  assert.equal(heads(1).length, WILLOW.draws);
+  assert.ok(Math.min(...heads(0.6).map((p) => p.y)) < -15, "it opens upward");
+  assert.ok(heads(2.5).every((p, i) => p.y > heads(1.5)[i]!.y && p.glyph === "|"), "and hangs");
+  let seen = new Set<string>(), was = heads(0);
+  for (let f = 1; f / 30 < WILLOW.life; f++) {
+    const all = WILLOW.sparks(own, f / 30, 45), now = heads(f / 30);
+    for (const p of all) assert.ok(Math.abs(p.x) <= 45 && p.y >= -45 && p.y <= 45 * 2.5 && p.bright >= 0 && p.bright <= 1);
+    if (now.length === was.length) now.forEach((p, i) => assert.ok(Math.hypot(p.x - was[i]!.x, p.y - was[i]!.y) < 4, "no streak jumps"));
+    was = now;
+    // A speck is where it was a frame ago, or has just been shed by a streak that was there.
+    const specks = all.filter((p) => p.tone === 0).map((p) => `${p.x.toFixed(6)},${p.y.toFixed(6)}`);
+    assert.ok(specks.filter((k) => !seen.has(k)).length <= WILLOW.draws, "a streak sheds one at a time");
+    seen = new Set(specks);
+  }
+  assert.ok(WILLOW.sparks(own, WILLOW.life - 0.01, 45).every((p) => p.bright < 0.01), "nothing is cut off while it still shows");
+  assert.equal(WILLOW.sparks(own, WILLOW.life, 45).length, 0);
+}
+
+// --- a form's sparks ask nothing of the form they came from ------------------------------
+for (const { sparks, draws } of [RING, WILLOW]) {
   assert.ok(sparks(Array.from({ length: draws }, () => 0.5), 1, 45).length > 0);
 }
 

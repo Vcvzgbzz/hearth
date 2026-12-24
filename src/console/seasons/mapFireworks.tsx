@@ -6,22 +6,28 @@
  */
 import type { JSX } from "react";
 
-import { dayBegan, getSeason, previewBegan } from "../seasonStore.js";
+import { hourOf } from "../season.js";
+import { dayBegan, getChoice, getSeason, previewBegan } from "../seasonStore.js";
 import { clear, climb, emptySky, RING, RISE, tend, unmarked, type Form, type Pace } from "./burst.js";
 import { MapLayer, type MapFrame } from "./mapLayer.js";
 import type { Tone } from "./smokes.js";
 
-/** `tones` are the holiday's two colours; the shell is always the first. `forms` are the ways a shell opens, one drawn for each. */
-export type MapShow = Pace & { tones: readonly [Tone, Tone]; forms?: readonly Form[] };
+/**
+ * `tones` are the holiday's two colours; the shell is always the first. A shell opens as a ring, or on
+ * the day in one of `dayForms`, drawn for each. A day with a `dayFrom` begins at that local hour, and
+ * until then it is like the week.
+ */
+export type MapShow = Pace & { tones: readonly [Tone, Tone]; dayForms?: readonly Form[]; dayFrom?: number };
 
 /** The layer for a holiday's `Map`. Call it once, outside any component: it remembers when this page marked the day. */
-export function mapFireworks({ tones, forms = [RING], ...pace }: MapShow): () => JSX.Element {
+export function mapFireworks({ tones, dayForms = [RING], dayFrom = 0, ...pace }: MapShow): () => JSX.Element {
   const marked = unmarked();
   const make = () => {
     const sky = emptySky();
     return ({ g, t, view, rects, covers, dark, still }: MapFrame) => {
       const boxes = [...rects, ...covers];
-      const now = { t, today: getSeason()?.day === true, began: dayBegan(), previewed: previewBegan(), still, view, boxes, forms };
+      const today = getSeason()?.day === true && hourOf(new Date(), getChoice()) >= dayFrom;
+      const now = { t, today, began: dayBegan(), previewed: previewBegan(), still, view, boxes, forms: today ? dayForms : [RING] };
       const up = tend(pace, marked, sky, now, Math.random);
       const ink = tones.map((tone) => (dark ? tone.dark : tone.light));
       const put = (glyph: string, x: number, y: number, bright: number, tone: number) => {

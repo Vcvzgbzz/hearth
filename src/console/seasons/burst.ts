@@ -60,6 +60,42 @@ export const RING: Form = {
   },
 };
 
+const STREAKS = 9, TAIL = 2.1, HANGS = 5.2;
+// The set moments, from the first, at which a willow's streak sheds a speck, further apart as it slows.
+const shedAt = (m: number) => 0.4 * (Math.exp(0.2 * m) - 1);
+
+/**
+ * The willow the smoke's firework can open in: streaks that leave upward and outward, lose their
+ * speed and sink, each trailing the specks it sheds, which stay where they were shed and go out.
+ */
+export const WILLOW: Form = {
+  life: HANGS,
+  draws: STREAKS,
+  sparks(lots, s, reach) {
+    const out: Spark[] = [];
+    lots.forEach((lot, i) => {
+      const angle = Math.PI * (-0.06 + (1.12 * (i + 0.25 + 0.5 * lot)) / STREAKS);
+      const vx = Math.cos(angle) * reach * (0.8 + 0.2 * lot), vy = -Math.sin(angle) * reach * (0.8 + 0.2 * lot);
+      const glow = 1 - smooth(2.6, HANGS, s + 0.7 * lot);
+      if (glow <= 0) return;
+      const spark = (ago: number, bright: number, shed: number) => {
+        const slow = Math.exp(-2.4 * ago), sink = 0.45 * reach;
+        const way = Math.atan2(vy * 2.4 * slow + sink * (1 - slow), vx * 2.4 * slow);
+        out.push({
+          x: vx * (1 - slow), y: vy * (1 - slow) + sink * (ago - (1 - slow) / 2.4),
+          glyph: shed > 0.8 ? "˙" : shed > 0.5 ? "·" : slant(way), bright, tone: shed > 0 ? 0 : 1,
+        });
+      };
+      for (let m = 1; shedAt(m) < s - 0.06; m++) {
+        const shed = (s - shedAt(m)) / TAIL;
+        if (shed < 1) spark(shedAt(m), glow * 0.9 * (1 - shed), shed);
+      }
+      spark(s, glow, 0);
+    });
+    return out;
+  },
+};
+
 // Half a glyph: what is drawn by its middle stays this far from a box.
 const HALF = 7;
 
