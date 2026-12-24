@@ -3,7 +3,7 @@
  * with its stylesheet and bundle inlined and nothing that renders raw HTML.
  */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 
 import { silentLogger } from "../src/observe/log.js";
@@ -32,8 +32,10 @@ assert.ok(!/<script src=|<link [^>]*href="(?!data:)/.test(html), "no external as
 assert.ok(!html.includes("secret-key"), "no credential may appear in the page");
 await node.close();
 
-for (const f of readdirSync(new URL("../src/console/", import.meta.url))) {
-  const src = readFileSync(new URL(`../src/console/${f}`, import.meta.url), "utf8");
+for (const f of readdirSync(new URL("../src/console/", import.meta.url), { recursive: true, encoding: "utf8" })) {
+  const at = new URL(`../src/console/${f.replaceAll("\\", "/")}`, import.meta.url);
+  if (!statSync(at).isFile()) continue;
+  const src = readFileSync(at, "utf8");
   assert.ok(!src.includes("dangerouslySetInnerHTML"), `${f} must not render raw HTML`);
 }
 

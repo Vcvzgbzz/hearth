@@ -2,6 +2,9 @@
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { HOLIDAYS } from "./season.js";
+import { SEASONS } from "./seasons/index.js";
+import { setChoice } from "./seasonStore.js";
 import { control, go, select, useStore, type Page } from "./store.js";
 import { Card, cx } from "./ui.js";
 
@@ -39,6 +42,16 @@ export function Palette() {
     for (const m of d.catalog) {
       const lent = d.configuredShare.includes(m);
       out.push({ id: `s:${m}`, label: `${lent ? "Hold" : "Lend"} ${m}`, hint: "sharing", run: () => void control({ share: { [m]: !lent } }, lent ? `holding ${m}` : `lending ${m}`) });
+    }
+    // Last, so that they crowd out nothing where only the first hits are listed.
+    if (d.holidays.length === 0) return out;
+    out.push({ id: "x:auto", label: "Seasonal touches: automatic", hint: "seasonal", run: () => setChoice("auto") });
+    out.push({ id: "x:off", label: "Seasonal touches: off", hint: "seasonal", run: () => setChoice("off") });
+    for (const holiday of HOLIDAYS) {
+      const art = SEASONS[holiday];
+      if (!art || !d.holidays.includes(holiday)) continue;
+      out.push({ id: `x:${holiday}`, label: `Preview ${art.label} week`, hint: "seasonal", run: () => setChoice({ holiday, day: false }) });
+      out.push({ id: `x:${holiday}:day`, label: `Preview ${art.label} day`, hint: "seasonal", run: () => setChoice({ holiday, day: true }) });
     }
     return out;
   }, [d]);
