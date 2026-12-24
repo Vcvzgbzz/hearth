@@ -18,6 +18,7 @@ import { NEW, NewDialog, Refs, refsOf, Review } from "./config.js";
 import { BAYS, bayRoom, callersIn, draftView, EVERYONE, list, movedBay, movedHardware, obj, ordered, put, routerFor, usersOf, withCaller, callerChoices, paneChoices, restacked, STACK, unstacked } from "./draft.js";
 import { change, chooseAt, dirty, edits, follow, loadDraft, redo, revert, review, showRouter, undo, useEdit, addRouter, askAt } from "./editStore.js";
 import { Menu, VersionsButton, openVersions } from "./editor.js";
+import { carried, kept } from "./keep.js";
 import { control, go, openPlugin, request, restartNode, select, toast, useStore, mintKey, revokeKey, rotateKey } from "./store.js";
 import { Button, cx, Dialog, Dot, type Tone } from "./ui.js";
 
@@ -818,14 +819,7 @@ function layout(d: UiData, sel: { kind: string; id: string } | null, who: Who = 
  * measured size carried over. A node handed back unmeasured is hidden until it is measured again,
  * which takes the keys away from anything being typed into inside it.
  */
-export const held = (fresh: Node[], now: Node[], dragging: string | null): Node[] => {
-  const was = new Map(now.map((n) => [n.id, n]));
-  return fresh.map((n) => {
-    const old = was.get(n.id);
-    if (!old) return n;
-    return { ...n, ...(old.measured ? { measured: old.measured } : {}), ...(n.id === dragging ? { position: old.position } : {}) };
-  });
-};
+export const held = (fresh: Node[], now: Node[], dragging: string | null): Node[] => carried(fresh, now, dragging);
 
 /** Arrive fitted, and never drawn too small to read: a big picture is panned across, not squinted at. `top` is what a strip over the picture covers. */
 export function arrive(rf: ReactFlowInstance, top = 84): void {
@@ -870,7 +864,10 @@ export function Topology() {
     callers: callersIn(draft).map((name) => { const at = routerFor(draft, name); return { name, router: at.router, follows: !at.own }; }),
     routers: Object.fromEntries(Object.entries(obj(draft.routers)).map(([name, r]) => [name, { users: usersOf(draft, name), strict: obj(r).strict === true }])),
   } : null), [draft?.routers, draft?.callers, draft?.apiKeys, draft?.servers]);
-  const laid = useMemo(() => layout(data, sel, who), [data.net, data.q.jobs, data.flows, data.layout, sel, who]);
+  const fresh = useMemo(() => layout(data, sel, who), [data.net, data.q.jobs, data.flows, data.layout, sel, who]);
+  // An update lays everything out again; what says what it said before stays the object it was, and is not drawn again.
+  const last = useRef(fresh);
+  const laid = useMemo(() => (last.current = { ...fresh, nodes: kept(fresh.nodes, last.current.nodes), edges: kept(fresh.edges, last.current.edges) }), [fresh]);
   /** Send a caller by the router chosen from its menu; a new router is named first, where the menu was. */
   const sendBy = (id: string, v: string, x: number, y: number): void => {
     if (v === "follow") follow(id);
@@ -898,7 +895,7 @@ export function Topology() {
   // A drag moves the node until it is let go; what the node reports meanwhile must not put it back.
   const [nodes, setNodes] = useState(laid.nodes);
   const dragging = useRef<string | null>(null);
-  useEffect(() => setNodes((now) => held(laid.nodes, now, dragging.current)), [laid]);
+  useEffect(() => setNodes((now) => held(laid.nodes, now, dragging.current)), [laid.nodes]);
 
   const strip = draft && (
     <div className="relative z-10 mx-3 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-2 py-1.5 shadow-sm">
