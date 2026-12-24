@@ -40,6 +40,9 @@ const FONT_PX = 12;
 const GAIN = 2.1;
 const STILL_T = 40;
 
+// Mixes a whole number's bits, for the lots of both shaders.
+const MIX = `uint mix32(uint x){x^=x>>16;x*=0x7feb352dU;x^=x>>15;x*=0x846ca68bU;return x^(x>>16);}`;
+
 const NOISE = `
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
@@ -65,7 +68,14 @@ float snoise(vec3 v){
   return 105.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
 }
 float fbm(vec3 p){float a=0.5,s=0.0;for(int i=0;i<4;i++){s+=a*snoise(p);p*=2.03;a*=0.5;}return s;}
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// A lot is whole-number arithmetic on whole numbers, or on a uniform as it was sent, so it is the
+// same in every frame: a computed fraction may round either way. lot() is the node's own, lotAt() a
+// stoke's (a slot parts stokes sent at one moment); each draw has its own use, from 101 up.
+${MIX}
+float lot(float a,float b,uint use){uint own=mix32(floatBitsToUint(uSeed.x)+use);
+  return float(mix32(uint(int(a))+mix32(uint(int(b))+own))>>8)/16777216.0;}
+float lotAt(float z,int k,int s,uint use){
+  return float(mix32(floatBitsToUint(z)+mix32(uint(k*16+s)+mix32(use)))>>8)/16777216.0;}
 `;
 
 const VS = "#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}";
@@ -79,7 +89,7 @@ const VS = "#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}
 // wind has carried the smoke, uWind its strength now, uCursor the pointer (cell x, cell y, speed),
 // uThin how far the fire has ashed over idle, uAsh how much ash is falling after a load fell away.
 const FS_DENSITY = `#version 300 es
-precision highp float;
+precision highp float; precision highp int;
 uniform vec2 uGrid; uniform vec2 uCell; uniform float uT; uniform float uRise; uniform float uLoad;
 uniform float uHeat; uniform float uEmbers; uniform vec4 uSeed; uniform vec4 uStoke[12];
 uniform float uDrift; uniform float uWind; uniform vec3 uCursor; uniform float uThin; uniform float uAsh;
@@ -97,13 +107,13 @@ void main(){
   float lane0=floor(c.x/LANE), fireTop=0.35*uGrid.y;
   for(int i=-1;i<=1;i++){
     float lane=lane0+float(i);
-    float tt=t+hash(vec2(lane,7.0+uSeed.x*100.0))*CYCLE;
+    float tt=t+lot(lane,0.0,101u)*CYCLE;
     for(int g=0;g<2;g++){
       float cyc=floor(tt/CYCLE)-float(g);
       float born=tt-cyc*CYCLE;
-      if(hash(vec2(lane,cyc)+uSeed.yz*50.0)>uEmbers) continue;
-      float h=hash(vec2(cyc,lane)+uSeed.wx*50.0);
-      float h3=hash(vec2(lane*3.1,cyc*1.7)+uSeed.zw*20.0);
+      if(lot(lane,cyc,102u)>uEmbers) continue;
+      float h=lot(lane,cyc,103u);
+      float h3=lot(lane,cyc,104u);
       float climb=uGrid.y*(0.11+0.09*h)*(0.85+0.3*uSeed.y), reach=uGrid.y*(0.5+0.45*h3), wander=0.8+1.4*uSeed.z;
       if(born*climb>=reach) continue;
       for(int k=0;k<4;k++){
@@ -164,8 +174,8 @@ void main(){
     }
     for(int k=0;k<6;k++){
       if(!click&&k>0) break;
-      float h=hash(vec2(st.z*7.0+float(k),float(s)+1.0));
-      float h2=hash(vec2(float(k)+0.5,st.z*3.0));
+      float h=lotAt(st.z,k,s,105u);
+      float h2=lotAt(st.z,k,0,106u);
       float ang=1.5708+(h-0.5)*(click?1.4:cloud?0.12:0.5);
       float sp=click?5.0+6.0*h2:uGrid.y*(cloud?0.3:0.12+0.08*h2), reach=cloud?uGrid.y+6.0:uGrid.y*(0.45+0.3*h2);
       vec2 vel=vec2(cos(ang),-sin(ang))*sp;
@@ -189,12 +199,12 @@ void main(){
   if(uAsh>0.0){
     for(int i=-1;i<=1;i++){
       float lane=lane0+float(i);
-      float tt=t+hash(vec2(lane,3.0+uSeed.y*70.0))*4.0;
+      float tt=t+lot(lane,0.0,107u)*4.0;
       for(int g=0;g<3;g++){
         float cyc=floor(tt/4.0)-float(g);
         float born=tt-cyc*4.0;
-        if(hash(vec2(lane*1.3,cyc)+uSeed.xw*40.0)>uAsh*0.5) continue;
-        float h=hash(vec2(cyc*2.1,lane)+uSeed.zy*30.0);
+        if(lot(lane,cyc,108u)>uAsh*0.5) continue;
+        float h=lot(lane,cyc,109u);
         float fy=born*uGrid.y*(0.1+0.06*h)-1.0;
         if(fy>uGrid.y) continue;
         float fx=(lane+h)*LANE+sin(born*1.3+h*6.28)*1.2+uWind*2.0*born;
@@ -246,14 +256,16 @@ void main(){
 // the sheet of light reaches it and in the fire's colours, red through orange to the tip, where
 // the coals light it from below; an ember passing draws its glyph over either.
 const FS_GLYPH = `#version 300 es
-precision highp float;
+precision highp float; precision highp int;
 uniform sampler2D uDensity; uniform sampler2D uAtlas; uniform vec2 uCellDev; uniform float uCanvasH;
 uniform float uN; uniform float uNSmoke; uniform float uNFire; uniform float uNEmber; uniform float uNSpeck; uniform float uNRain; uniform float uNAsh;
 uniform float uGain; uniform float uAlpha; uniform float uWarm;
 uniform vec3 uDim; uniform vec3 uHot; uniform vec3 uRed; uniform vec3 uOrange; uniform vec3 uTip; uniform vec3 uBlue; uniform vec3 uPeer; uniform vec3 uCloudHot; uniform vec3 uCloud;
 out vec4 o;
 vec3 fireOf(float h){vec3 c=mix(uRed,uOrange,smoothstep(0.0,0.55,h));return mix(c,uTip,smoothstep(0.6,1.0,h));}
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// Which speck a faint cell shows: a lot on the cell's own whole numbers, the same in every frame.
+${MIX}
+float hash(vec2 p){return float(mix32(uint(int(p.x))+mix32(uint(int(p.y))))>>8)/16777216.0;}
 void main(){
   vec2 f=vec2(gl_FragCoord.x,uCanvasH-gl_FragCoord.y);
   ivec2 cell=ivec2(floor(f/uCellDev)); ivec2 sz=textureSize(uDensity,0);
