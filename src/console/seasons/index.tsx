@@ -8,6 +8,7 @@ import type { JSX } from "react";
 
 import type { Holiday, Season } from "../season.js";
 import { christmas } from "./christmas.js";
+import { easter } from "./easter.js";
 import { halloween } from "./halloween.js";
 import { independence } from "./independence.js";
 import { newYear } from "./newYear.js";
@@ -23,6 +24,7 @@ export const SEASONS: Partial<Record<Holiday, SeasonArt>> = {
   "new-year": newYear,
   valentine,
   "st-patrick": stPatrick,
+  easter,
   independence,
   halloween,
   thanksgiving,
