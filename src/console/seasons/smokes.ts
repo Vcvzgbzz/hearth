@@ -4,6 +4,7 @@
  */
 import type { Holiday, Season } from "../season.js";
 import { christmasSmoke } from "./christmasSmoke.js";
+import { halloweenSmoke } from "./halloweenSmoke.js";
 import { independenceSmoke } from "./independenceSmoke.js";
 import { newYearSmoke } from "./newYearSmoke.js";
 import type { Spot } from "./spots.js";
@@ -37,6 +38,7 @@ export type SmokeArt = {
 export const SMOKES: Partial<Record<Holiday, SmokeArt>> = {
   "new-year": newYearSmoke,
   independence: independenceSmoke,
+  halloween: halloweenSmoke,
   christmas: christmasSmoke,
 };
 

@@ -183,6 +183,7 @@ Topology map, and one more touch on the day.
 |---|---|---|---|
 | New Year's | a party hat; the odd firework in jade and pale gold, colours nothing else in the smoke has | they come more often; a volley as the day begins, on a page that is open then | one opens now and then in the empty space between the cards; on the day, a volley the first time the map is opened, at any hour, once until the page is loaded again |
 | Independence Day | the odd firework in blue and white | from six in the evening a show of them: a few shells at a time, some opening as drooping willows, with an empty sky in between | the odd one opens in the empty space between the cards; from six on the day more of them, some of them willows |
+| Halloween | a witch's hat; a bat that flutters across every few minutes | in the evening, from 6 PM, the smoke gathers into a ghost for a few seconds | a spider lets itself down on a thread from an idle card and climbs back, at once if the card gets to work or is dragged; on the day the bat crosses behind the cards |
 | Christmas | a Santa hat; slow snow that melts as it nears the coals | a sleigh crosses now and then | snow settles on the cards and chips, melts off the busy ones, and is shaken off one that is dragged |
 
 None of it changes what the fire says about the node's load, draws over a spark,
