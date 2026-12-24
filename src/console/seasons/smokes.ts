@@ -8,6 +8,7 @@ import { halloweenSmoke } from "./halloweenSmoke.js";
 import { independenceSmoke } from "./independenceSmoke.js";
 import { newYearSmoke } from "./newYearSmoke.js";
 import type { Spot } from "./spots.js";
+import { thanksgivingSmoke } from "./thanksgivingSmoke.js";
 
 /** One colour for the light page and one for the dark, each any CSS colour. */
 export type Tone = { light: string; dark: string };
@@ -39,6 +40,7 @@ export const SMOKES: Partial<Record<Holiday, SmokeArt>> = {
   "new-year": newYearSmoke,
   independence: independenceSmoke,
   halloween: halloweenSmoke,
+  thanksgiving: thanksgivingSmoke,
   christmas: christmasSmoke,
 };
 
