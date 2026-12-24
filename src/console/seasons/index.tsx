@@ -12,6 +12,7 @@ import { halloween } from "./halloween.js";
 import { independence } from "./independence.js";
 import { newYear } from "./newYear.js";
 import { SMOKES } from "./smokes.js";
+import { stPatrick } from "./stPatrick.js";
 import { thanksgiving } from "./thanksgiving.js";
 import { valentine } from "./valentine.js";
 
@@ -21,6 +22,7 @@ export type SeasonArt = { label: string; Logo?: () => JSX.Element; Map?: () => J
 export const SEASONS: Partial<Record<Holiday, SeasonArt>> = {
   "new-year": newYear,
   valentine,
+  "st-patrick": stPatrick,
   independence,
   halloween,
   thanksgiving,
