@@ -12,11 +12,19 @@
  * the load jumps; the pointer parts it a little as it passes; each request that
  * finishes sends one spark off the coals; a click on its empty floor stokes it,
  * a flare and a few sparks where the click landed. None of that touches the
- * node. No WebGL2, no smoke; with reduced motion, one still frame that nothing
- * moves.
+ * node. In a holiday's week that holiday may send things of its own past,
+ * where nothing else is passing. No WebGL2, no smoke; with reduced motion,
+ * one still frame that nothing moves.
  */
 import { useEffect, useRef } from "react";
 import { fire, seedOf, STOKE, stokeOf } from "./fire.js";
+import { cellAt, cellSize } from "./grid.js";
+import { smokePrograms } from "./programs.js";
+import { drawable } from "./seasons/glyphs.js";
+import { smokeOf, type SmokeArt } from "./seasons/smokes.js";
+import { claim, spotUniform, type Spot } from "./seasons/spots.js";
+import { hourOf } from "./season.js";
+import { dayBegan, getChoice, getSeason, previewBegan, seasonShown, subscribeSeason } from "./seasonStore.js";
 import { useStore } from "./store.js";
 import type { UiData } from "../observe/uidata.js";
 
@@ -34,8 +42,6 @@ const SPECK = "˙·.";
 // A drop of rain, and the flakes of ash: small rings and dot pairs that read as neither smoke nor ember.
 const RAIN = "'";
 const ASH = "˙¨˚°";
-const CELL_W = 8;
-const CELL_H = 14;
 const FONT_PX = 12;
 const GAIN = 2.1;
 const STILL_T = 40;
@@ -82,19 +88,22 @@ const VS = "#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}
 
 // One texel per cell, all 0..1: r = the sheet-lit smoke, g = the fire-lit smoke, b = a passing thing's
 // brightness and a = its kind in the top three bits (fire ember, peer ember, raindrop, ash, cloud
-// ember) with its age in the rest, or the cell's heat when nothing passes. uLoad is how busy the node is, uHeat and
-// uEmbers its fire, uSeed the node's own noise slice, light, flicker, coals and embers. uStoke holds
-// the last twelve stokes, each (cell x, cell y, when, kind): 1 a click, 0.6 a request a provider
-// answered, 0.5 a finished request, 0.4 one in from a peer, 0.3 one sent out to a peer, 0.2 a failure. uDrift is how far the
-// wind has carried the smoke, uWind its strength now, uCursor the pointer (cell x, cell y, speed),
-// uThin how far the fire has ashed over idle, uAsh how much ash is falling after a load fell away.
+// ember, a holiday's three) with its age in the rest, or the cell's heat when nothing passes.
 const FS_DENSITY = `#version 300 es
 precision highp float; precision highp int;
+// uLoad is how busy the node is, uHeat and uEmbers its fire, uSeed the node's own noise slice, light,
+// flicker, coals and embers.
 uniform vec2 uGrid; uniform vec2 uCell; uniform float uT; uniform float uRise; uniform float uLoad;
-uniform float uHeat; uniform float uEmbers; uniform vec4 uSeed; uniform vec4 uStoke[12];
+uniform float uHeat; uniform float uEmbers; uniform vec4 uSeed;
+// The last twelve stokes, each (cell x, cell y, when, kind): 1 a click, 0.6 a request a provider
+// answered, 0.5 a finished request, 0.4 one in from a peer, 0.3 one sent out to a peer, 0.2 a failure.
+uniform vec4 uStoke[12];
+// uDrift is how far the wind has carried the smoke, uWind its strength now, uCursor the pointer (cell x,
+// cell y, speed), uThin how far the fire has ashed over idle, uAsh how much ash falls after a load did.
 uniform float uDrift; uniform float uWind; uniform vec3 uCursor; uniform float uThin; uniform float uAsh;
 out vec4 o;
 ${NOISE}
+//@season:decl
 const float LANE=5.0; const float CYCLE=5.6;
 const float STOKE=2.6; const float SPARK=2.2;
 void main(){
@@ -213,6 +222,7 @@ void main(){
       }
     }
   }
+  //@season:main
   // The pointer parts the smoke a little as it moves through; still, it does nothing.
   vec2 dc=(c-uCursor.xy)*vec2(1.0,1.6);
   lift+=0.18*uCursor.z*exp(-dot(dc,dc)/14.0);
@@ -266,6 +276,7 @@ vec3 fireOf(float h){vec3 c=mix(uRed,uOrange,smoothstep(0.0,0.55,h));return mix(
 // Which speck a faint cell shows: a lot on the cell's own whole numbers, the same in every frame.
 ${MIX}
 float hash(vec2 p){return float(mix32(uint(int(p.x))+mix32(uint(int(p.y))))>>8)/16777216.0;}
+//@season:decl
 void main(){
   vec2 f=vec2(gl_FragCoord.x,uCanvasH-gl_FragCoord.y);
   ivec2 cell=ivec2(floor(f/uCellDev)); ivec2 sz=textureSize(uDensity,0);
@@ -283,6 +294,7 @@ void main(){
     else if(k<1.5){gi=uNSmoke+uNFire+glyph;col=mix(uBlue,uPeer,age);}
     else if(k<2.5){gi=uNSmoke+uNFire+uNEmber+uNSpeck;col=uDim;}
     else if(k<3.5){gi=uNSmoke+uNFire+uNEmber+uNSpeck+uNRain+floor(age*(uNAsh-0.001));col=mix(uDim,uHot,0.3);}
+    //@season:main
     else {gi=uNSmoke+uNFire+(age>0.99?0.0:uNEmber-1.0);col=mix(uCloudHot,uCloud,smoothstep(0.0,0.4,age));}
     a=d.b*clamp(0.8+0.2*uWarm,0.0,1.0);
   } else {
@@ -304,26 +316,13 @@ void main(){
   o=vec4(col*alpha,alpha);
 }`;
 
-type Program = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
-
-function program(gl: WebGL2RenderingContext, fs: string): Program {
-  const p = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? "shader");
-    gl.attachShader(p, sh);
-  }
-  gl.bindAttribLocation(p, 0, "p");
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? "link");
-  const u: Program["u"] = {};
-  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) as number; i < n; i++) {
-    const name = gl.getActiveUniform(p, i)!.name;
-    u[name] = gl.getUniformLocation(p, name);
-  }
-  return { p, u };
+// When each of a holiday's spots was claimed. Kept for as long as the page is open, across the
+// console's pages, so what was claimed on one page is still claimed on the next.
+const claimedAt = new WeakMap<SmokeArt, (number | undefined)[]>();
+function takenOf(art: SmokeArt): (number | undefined)[] {
+  let taken = claimedAt.get(art);
+  if (!taken) claimedAt.set(art, taken = []);
+  return taken;
 }
 
 /** The smoke behind a page: as busy as the node is, counting a backlog of twice its slots as full, and seeded by its name. */
@@ -334,21 +333,25 @@ export function NodeSmoke() {
   const recent = useStore((s) => s.data?.recent);
   const backends = useStore((s) => s.data?.net.nodes.find((n) => n.self)?.backends);
   const clouds = new Set((backends ?? []).filter((b) => b.cloud).map((b) => b.name));
-  return <Smoke load={jobs / Math.max(4, slots * 2)} seed={seedOf(name)} recent={recent} clouds={clouds} />;
+  return <Smoke load={jobs / Math.max(4, slots * 2)} seed={seedOf(name)} named={name !== ""} recent={recent} clouds={clouds} />;
 }
 
 /**
- * `load` is how busy the node is, 0 for idle to 1 for a full queue; it eases, so a burst does not
- * jolt. `seed` is the node's own four numbers in [0, 1). `recent` is the latest requests, newest
- * first; each new one sends something up: a spark, a blue one for a peer's, one up the chimney for a
- * provider's, a raindrop for a failure. `clouds` names the backends that are a provider's server.
+ * `load` is how busy the node is, 0 for idle to 1 for a full queue; it eases. `seed` is the node's own
+ * four numbers in [0, 1), and `named` whether they are yet. `recent` is the latest requests, newest
+ * first, each new one a spark or a drop (STOKE in fire.ts); `clouds` names the providers' backends.
  */
-function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, number, number, number]; recent: UiData["recent"]; clouds: ReadonlySet<string> }) {
+function Smoke({ load, seed, named, recent, clouds }: { load: number; seed: [number, number, number, number]; named: boolean; recent: UiData["recent"]; clouds: ReadonlySet<string> }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const target = useRef(load);
   target.current = Math.max(0, Math.min(1, load));
   const own = useRef(seed);
   own.current = seed;
+  // Whose fire it is. What a holiday hides lies where the node's own seed puts it, so nowhere until it is known.
+  const owner = named ? seed.join() : "";
+  const whose = useRef(owner);
+  whose.current = owner;
+  const again = useRef(() => {});
   // The last twelve stokes, as (cell x, cell y, when, kind), oldest overwritten first: kind 1 is a
   // click, the rest are STOKE in fire.ts.
   // The grid size rides along so a spark can start on the bottom row and a drop at the top.
@@ -380,8 +383,23 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
     const zone = canvas?.parentElement;
     const gl = canvas?.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
     if (!canvas || !zone || !gl) return;
-    let pD: Program, pG: Program;
-    try { pD = program(gl, FS_DENSITY); pG = program(gl, FS_GLYPH); } catch { return; }
+    const programs = smokePrograms(gl, VS, FS_DENSITY, FS_GLYPH);
+    /** The season, for the holiday that is being drawn: while another's smoke compiles, its day is not this one's. */
+    const season = () => { const s = getSeason(); return programs.now?.art && smokeOf(s) === programs.now.art ? s : null; };
+    // When a holiday was last told of a stoke from the flame in the corner, and the last four times.
+    let stokeAt = -1e6;
+    const stokes = [-1e6, -1e6, -1e6, -1e6];
+    // Where the showing holiday has hidden things a click can claim, for this smoke's size and node.
+    let spots: Spot[] = [], placedFor = "";
+    const place = () => {
+      placedFor = whose.current;
+      spots = [];
+      const hide = programs.now?.art?.spots;
+      if (!hide || !placedFor) return;
+      try { spots = hide(own.current, ring.cols, ring.rows, season()?.day === true); }
+      catch (e) { console.warn("hearth: what this holiday hides could not be placed:", e); }
+    };
+    programs.want(smokeOf(getSeason()));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const vao = gl.createVertexArray();
@@ -400,13 +418,12 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
     };
     const density = texture(), atlas = texture();
     const fb = gl.createFramebuffer();
-    let cols = 1, rows = 1, cw = 1, ch = 1, dpr = 1;
+    let cols = 1, rows = 1, size = cellSize(1);
     const GLYPHS = SMOKE + FIRE + EMBER + SPECK + RAIN + ASH;
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cw = Math.max(1, Math.round(CELL_W * dpr));
-      ch = Math.max(1, Math.round(CELL_H * dpr));
+      size = cellSize(window.devicePixelRatio);
+      const { dpr, cw, ch } = size;
       canvas.width = Math.max(1, Math.round(zone.clientWidth * dpr));
       canvas.height = Math.max(1, Math.round(zone.clientHeight * dpr));
       cols = Math.ceil(canvas.width / cw);
@@ -423,11 +440,13 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
       // by their ink as this font draws it, least first, so every step is a step up in tone; the
       // ember's by age; the specks last.
       const a = document.createElement("canvas");
-      a.width = cw * GLYPHS.length;
+      const family = getComputedStyle(document.documentElement).getPropertyValue("--font-mono") || "monospace";
+      const own = [...drawable(programs.now?.art?.glyphs ?? "", programs.now?.art?.fallbacks, family)];
+      a.width = cw * (GLYPHS.length + own.length);
       a.height = ch;
       const x = a.getContext("2d", { willReadFrequently: true })!;
       x.fillStyle = "#fff";
-      x.font = `${Math.round(FONT_PX * dpr)}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-mono") || "monospace"}`;
+      x.font = `${Math.round(FONT_PX * dpr)}px ${family}`;
       x.textAlign = "center";
       x.textBaseline = "middle";
       const ink = (g: string) => {
@@ -439,7 +458,7 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
         return s;
       };
       const byInk = (set: string) => [...set].map((g) => [g, ink(g)] as const).sort((p, q) => p[1] - q[1]).map((p) => p[0]).join("");
-      const glyphs = byInk(SMOKE) + byInk(FIRE) + EMBER + SPECK + RAIN + ASH;
+      const glyphs = [...(byInk(SMOKE) + byInk(FIRE) + EMBER + SPECK + RAIN + ASH), ...own];
       x.clearRect(0, 0, a.width, a.height);
       for (let i = 1; i < glyphs.length; i++) x.fillText(glyphs[i]!, i * cw + cw / 2, ch / 2 + dpr);
       gl.bindTexture(gl.TEXTURE_2D, atlas);
@@ -469,6 +488,7 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
     let dim = GREY, hot = GREY, alpha = 0.4, warm = 0.5;
     let red: RGB = [0.72, 0.25, 0.2], orange: RGB = [0.9, 0.5, 0.2], tip: RGB = [0.95, 0.75, 0.4];
     let blue: RGB = [0.6, 0.75, 1], peer: RGB = [0.7, 0.45, 0.9], cloudHot: RGB = [1, 0.8, 0.9], cloud: RGB = [0.85, 0.3, 0.6];
+    let tones: RGB[] = [];
     const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * t) as RGB;
     const colours = () => {
       const s = getComputedStyle(document.documentElement);
@@ -490,6 +510,7 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
       cloudHot = deepen(mix(rgb(v("--cloud"), cloudHot), [1, 1, 1], dark ? 0.55 : 0.1));
       alpha = dark ? 0.42 : 0.4;
       warm = dark ? 0.5 : 1.5;
+      tones = (programs.now?.art?.tones ?? []).map((tone) => rgb(dark ? tone.dark : tone.light, GREY));
     };
 
     // Where the pointer is, in cells, and how fast it has been moving, 0..1; a click on the floor
@@ -497,13 +518,20 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
     // never count.
     const cell = (e: PointerEvent): [number, number] => {
       const r = canvas.getBoundingClientRect();
-      return [(e.clientX - r.left) / CELL_W, (e.clientY - r.top) / CELL_H];
+      return cellAt(e.clientX - r.left, e.clientY - r.top, size);
     };
     const cursor = { x: -99, y: -99, s: 0, lt: 0 };
     const stoke = (e: PointerEvent) => {
       const at = e.target as HTMLElement | null;
       if (still || !at || (at !== zone && !(at.parentElement === zone && at.dataset.smoke === "floor"))) return;
-      put(...cell(e), 1);
+      const [x, y] = cell(e);
+      put(x, y, 1);
+      // A click that lands on something a holiday has hidden claims it, for as long as the page is open.
+      const art = programs.now?.art;
+      if (art) {
+        const taken = takenOf(art), i = claim(spots, taken, x, y);
+        if (i >= 0) taken[i] = lastT;
+      }
     };
     const move = (e: PointerEvent) => {
       if (still) return;
@@ -519,12 +547,25 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
     const stokeAll = () => {
       if (still) return;
       for (let i = 0; i < 4; i++) put(Math.random() * ring.cols, ring.rows - 0.5, 0.5);
+      // A holiday is told of a stoke at most every two seconds, so that four times cover the last
+      // six seconds and more however fast the flame is hovered; the sparks rise every time.
+      if (lastT - stokeAt >= 2) {
+        stokeAt = lastT;
+        stokes.unshift(lastT);
+        stokes.length = 4;
+      }
       catchUp = Math.max(catchUp, 0.6);
     };
 
     let load = target.current, rise = 0, lastT = 0, drift = 0, gust = 0, seenLoad = target.current;
     let ashed = 0, catchUp = 0, peak = 0, ash = 0;
     const draw = (t: number) => {
+      if (programs.arrive()) { resize(); colours(); place(); }
+      if (!programs.now) return;
+      const { d: pD, g: pG, art } = programs.now;
+      const { dpr, cw, ch } = size, shown = season();
+      if (shown && !still) seasonShown(t);
+      if (whose.current !== placedFor) place();
       // Ease toward the queue's load, and let the smoke climb faster the busier it is.
       const dt = lastT ? Math.min(0.1, t - lastT) : 0;
       lastT = t;
@@ -566,6 +607,17 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
       gl.uniform3f(pD.u.uCursor!, cursor.x, cursor.y, cursor.s);
       gl.uniform1f(pD.u.uThin!, ashed);
       gl.uniform1f(pD.u.uAsh!, ash);
+      if (art) {
+        gl.uniform1f(pD.u.uDay ?? null, shown?.day ? 1 : 0);
+        gl.uniform1f(pD.u.uHour ?? null, hourOf(new Date(), shown ? getChoice() : "auto"));
+        // Held still, the day began long ago; and a frame may be timed just before a midnight that has struck.
+        gl.uniform1f(pD.u.uDayAt ?? null, shown && !still ? Math.min(t, dayBegan()) : -1e6);
+        gl.uniform1f(pD.u.uPreviewAt ?? null, shown && !still ? Math.min(t, previewBegan()) : -1e6);
+        gl.uniform1f(pD.u.uStill ?? null, still ? 1 : 0);
+        gl.uniform1f(pD.u.uStokeAt ?? null, stokeAt);
+        gl.uniform4fv(pD.u.uStokeTimes ?? null, stokes);
+        gl.uniform4fv(pD.u["uSpot[0]"] ?? null, spotUniform(spots, takenOf(art), still));
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -580,7 +632,12 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
       gl.uniform1i(pG.u.uAtlas!, 1);
       gl.uniform2f(pG.u.uCellDev!, cw, ch);
       gl.uniform1f(pG.u.uCanvasH!, canvas.height);
-      gl.uniform1f(pG.u.uN!, GLYPHS.length);
+      gl.uniform1f(pG.u.uN!, GLYPHS.length + [...(art?.glyphs ?? "")].length);
+      if (art) {
+        gl.uniform1f(pG.u.uSeasonAt ?? null, GLYPHS.length);
+        gl.uniform3fv(pG.u["uKind[0]"] ?? null, art.kinds.flatMap((k) => [k.from, k.count, k.tone]));
+        gl.uniform3fv(pG.u["uTone[0]"] ?? null, tones.flat());
+      }
       gl.uniform1f(pG.u.uNSmoke!, SMOKE.length);
       gl.uniform1f(pG.u.uNFire!, FIRE.length);
       gl.uniform1f(pG.u.uNEmber!, EMBER.length);
@@ -612,15 +669,32 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
     };
     const wake = () => { if (still) draw(STILL_T); else if (!raf && !document.hidden) raf = requestAnimationFrame(frame); };
     const redraw = () => { if (still) draw(STILL_T); };
+    again.current = redraw;
+    // Held still, nothing draws again by itself, so programs on their way are looked for until they are in.
+    let looking = 0;
+    const lookAgain = () => {
+      clearTimeout(looking);
+      if (!still || !programs.waiting) return;
+      draw(STILL_T);
+      if (programs.waiting) looking = window.setTimeout(lookAgain, 60);
+    };
 
     resize();
     colours();
     wake();
-    const sized = new ResizeObserver(() => { resize(); redraw(); });
+    lookAgain();
+    const sized = new ResizeObserver(() => { resize(); place(); redraw(); });
     sized.observe(zone);
     // The theme toggle flips a class on <html>; the colours follow it.
     const themed = new MutationObserver(() => { colours(); redraw(); });
     themed.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    // A holiday's week starting or ending, or a preview: its glyphs join or leave the atlas.
+    const unseason = subscribeSeason(() => {
+      programs.want(smokeOf(getSeason()));
+      place();
+      redraw();
+      lookAgain();
+    });
     document.addEventListener("visibilitychange", wake);
     zone.addEventListener("pointerdown", stoke);
     zone.addEventListener("pointermove", move);
@@ -630,6 +704,9 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
       cancelAnimationFrame(raf);
       sized.disconnect();
       themed.disconnect();
+      unseason();
+      clearTimeout(looking);
+      programs.end();
       document.removeEventListener("visibilitychange", wake);
       zone.removeEventListener("pointerdown", stoke);
       zone.removeEventListener("pointermove", move);
@@ -638,6 +715,9 @@ function Smoke({ load, seed, recent, clouds }: { load: number; seed: [number, nu
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
   }, []);
+
+  // Held still, the smoke is drawn anew once it is known whose it is.
+  useEffect(() => { again.current(); }, [owner]);
 
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
