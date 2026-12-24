@@ -13,6 +13,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type React
 
 import { Rail } from "./Rail.js";
 import type { Backend, Node as NetNode, Resource, UiData } from "../observe/uidata.js";
+import { along } from "./curve.js";
 import { NEW, NewDialog, Refs, refsOf, Review } from "./config.js";
 import { BAYS, bayRoom, callersIn, draftView, EVERYONE, list, movedBay, movedHardware, obj, ordered, put, routerFor, usersOf, withCaller, callerChoices, paneChoices, restacked, STACK, unstacked } from "./draft.js";
 import { change, chooseAt, dirty, edits, follow, loadDraft, redo, revert, review, showRouter, undo, useEdit, addRouter, askAt } from "./editStore.js";
@@ -379,13 +380,12 @@ function pulsesFor(edge: string, jobs: string[], hop = 0, hops = hop): Pulse[] {
 /** One leg of a trip, placed by its start time so a remounted edge resumes it mid-flight. */
 function PulseDot({ path, color, reverse, t, first, last }: { path: string; color: string; reverse: boolean; t: number; first: boolean; last: boolean }) {
   const dot = useRef<SVGCircleElement>(null);
-  const track = useRef<SVGPathElement>(null);
   useLayoutEffect(() => {
     let raf = 0;
+    const at = along(path);
     const step = () => {
       const c = dot.current;
-      const p = track.current;
-      if (!c || !p) return;
+      if (!c || !at) return;
       const k = (Date.now() - t) / HOP_MS;
       if (k < 0) {
         raf = requestAnimationFrame(step);
@@ -397,21 +397,16 @@ function PulseDot({ path, color, reverse, t, first, last }: { path: string; colo
       }
       // Eased only where the whole trip starts and stops, so the dot runs through the nodes between.
       const e = first && last ? (1 - Math.cos(Math.PI * k)) / 2 : first ? 1 - Math.cos((Math.PI * k) / 2) : last ? Math.sin((Math.PI * k) / 2) : k;
-      const at = p.getPointAtLength((reverse ? 1 - e : e) * p.getTotalLength());
-      c.setAttribute("cx", String(at.x));
-      c.setAttribute("cy", String(at.y));
+      const here = at(reverse ? 1 - e : e);
+      c.setAttribute("cx", String(here.x));
+      c.setAttribute("cy", String(here.y));
       c.setAttribute("opacity", String(Math.min(1, first ? k / 0.08 : 1, last ? (1 - k) / 0.12 : 1)));
       raf = requestAnimationFrame(step);
     };
     step();
     return () => cancelAnimationFrame(raf);
   }, [path, t, reverse, first, last]);
-  return (
-    <g>
-      <path ref={track} d={path} fill="none" stroke="none" />
-      <circle ref={dot} r={3.5} fill={color} opacity={0} className="flow-dot" />
-    </g>
-  );
+  return <circle ref={dot} r={3.5} fill={color} opacity={0} className="flow-dot" />;
 }
 
 /** Requests as pulses that always finish their trip; the line stays lit while anything runs on it. */
