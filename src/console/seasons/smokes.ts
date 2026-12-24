@@ -4,6 +4,7 @@
  */
 import type { Holiday, Season } from "../season.js";
 import { christmasSmoke } from "./christmasSmoke.js";
+import { newYearSmoke } from "./newYearSmoke.js";
 import type { Spot } from "./spots.js";
 
 /** One colour for the light page and one for the dark, each any CSS colour. */
@@ -33,6 +34,7 @@ export type SmokeArt = {
 };
 
 export const SMOKES: Partial<Record<Holiday, SmokeArt>> = {
+  "new-year": newYearSmoke,
   christmas: christmasSmoke,
 };
 

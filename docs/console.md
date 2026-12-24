@@ -181,6 +181,7 @@ Topology map, and one more touch on the day.
 
 | Holiday | The week | The day | On the Topology map |
 |---|---|---|---|
+| New Year's | a party hat; the odd firework in jade and pale gold, colours nothing else in the smoke has | they come more often; a volley as the day begins, on a page that is open then | one opens now and then in the empty space between the cards; on the day, a volley the first time the map is opened, at any hour, once until the page is loaded again |
 | Christmas | a Santa hat; slow snow that melts as it nears the coals | a sleigh crosses now and then | snow settles on the cards and chips, melts off the busy ones, and is shaken off one that is dragged |
 
 None of it changes what the fire says about the node's load, draws over a spark,
