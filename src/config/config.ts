@@ -7,8 +7,9 @@ import { type Action, actionDecls } from "../routing/actions.js";
 import { declaredStats, type Emulation, EMULATIONS, modelConcurrency, modelEfforts, modelParams, modelPool, modelPrice, modelSystem, type ModelRoute, NOTE_MAX } from "./models.js";
 import { activityDecl, BACKEND_FORMATS, type BackendConfig, type BackendFormat, backendUrl, cacheTtl, dropList, holdDecl, layoutDecl, residentDecl, type ResourceDecl, routeList, type ServerDecl, warmSource } from "./backends.js";
 import { type CanaryConfig, canaryDecl } from "./canary.js";
-import { FIELDS, SECTION_KEYS } from "./fields.js";
+import { FIELDS, nearest, SECTION_KEYS } from "./fields.js";
 import { KIND_SPECS } from "./kinds.js";
+import { type Holiday, HOLIDAYS } from "./holidays.js";
 import { ANY, callerDecls, type Flow, flowDecls, MOVED_TO_FLOWS, type Router, routerDecls } from "./flows.js";
 import { apiKeyList, type KeyRule, typeNames } from "./keys.js";
 import { CONFIG_VERSION, v1Marker } from "./migrate.js";
@@ -44,6 +45,8 @@ export interface HearthConfig {
   modelHeader: boolean;
   /** Ask the npm registry once a day whether a newer hearth is out, for the console to say so. */
   updateCheck: boolean;
+  /** The holidays the console may dress for; empty is none. */
+  holidays: readonly Holiday[];
   /** `actions:`: what a flow step can set off beside routing, by name. */
   actions: Record<string, Action>;
   /** Where the console draws a topology node the operator has placed, by node id; the rest are laid out. */
@@ -185,6 +188,19 @@ export interface LaneDefaults {
   peers: string;
   /** What a backend route that names no lane runs in: the lowest-priority lane. */
   routes: string;
+}
+
+/** The holidays kept: all of them for `true` or nothing said, none for `false`, else the ones listed. */
+function holidaysDecl(v: unknown): readonly Holiday[] {
+  if (v === undefined || v === true) return HOLIDAYS;
+  if (v === false) return [];
+  if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) throw bad("holidays", "must be true, false or a list of holidays");
+  for (const name of v as string[]) {
+    if (HOLIDAYS.some((h) => h === name)) continue;
+    const near = nearest(name, HOLIDAYS);
+    throw bad("holidays", `names "${name}", which is not a holiday the console knows${near ? ` — did you mean ${near}?` : ` (${HOLIDAYS.join(", ")})`}`);
+  }
+  return v as Holiday[];
 }
 
 /** Where a request that names no lane lands, read off a parsed config as a dry run would read it. */
@@ -622,6 +638,7 @@ export function parseConfig(raw: unknown): HearthConfig {
     modelHeader: bool(root.modelHeader, "modelHeader", true),
     pluginsMaxHops: count(root.pluginsMaxHops, "pluginsMaxHops", 3, 1),
     updateCheck: bool(root.updateCheck, "updateCheck", true),
+    holidays: holidaysDecl(root.holidays),
     flows: flowDecls(root.flows, lanes, peers, actions, paths, plugins),
     routers,
     callers: callerDecls(root.callers, routers),

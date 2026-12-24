@@ -174,6 +174,32 @@ corner stokes the whole hearth. None of that touches the node. The node's name
 seeds it, so every node burns its own way. With reduced motion it holds still,
 and without WebGL2 there is none.
 
+In the week of a major holiday (the six days before it and the day itself, by
+the browser's own date) the console dresses a little: a small shape on the
+flame in the corner, something of the holiday's own in the smoke, and one more
+touch on the day.
+
+| Holiday | The week | The day |
+|---|---|---|
+| Christmas | a Santa hat; slow snow that melts as it nears the coals | a sleigh crosses now and then |
+
+None of it changes what the fire says about the node's load, draws over a spark,
+a raindrop or ash, or takes a click meant for it. With reduced
+motion it holds still: the odd flake.
+
+While a holiday is showing, the sparkle button in the header turns the seasonal
+touches off and on; ⌘K has the same switch, and a preview of each holiday's week
+and day for any date. The choice is kept in this browser only.
+
+Whoever runs the node has the first say. `holidays: false` in `hearth.yaml`
+turns the seasonal touches off for everyone, and a list keeps only some; a
+holiday that is not kept neither shows on its dates nor has a preview. It
+applies as the file is saved:
+
+```yaml
+holidays: [halloween, christmas]
+```
+
 The live view is 120 samples taken every 5s. The day view, the Logs page and the
 records of recent requests (`/ui/requests`) are held in memory and lost on
 restart unless `historyFile` names a file to keep them in:
