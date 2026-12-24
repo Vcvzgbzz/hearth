@@ -176,16 +176,16 @@ and without WebGL2 there is none.
 
 In the week of a major holiday (the six days before it and the day itself, by
 the browser's own date) the console dresses a little: a small shape on the
-flame in the corner, something of the holiday's own in the smoke, and one more
-touch on the day.
+flame in the corner, something of the holiday's own in the smoke and over the
+Topology map, and one more touch on the day.
 
-| Holiday | The week | The day |
-|---|---|---|
-| Christmas | a Santa hat; slow snow that melts as it nears the coals | a sleigh crosses now and then |
+| Holiday | The week | The day | On the Topology map |
+|---|---|---|---|
+| Christmas | a Santa hat; slow snow that melts as it nears the coals | a sleigh crosses now and then | snow settles on the cards and chips, melts off the busy ones, and is shaken off one that is dragged |
 
 None of it changes what the fire says about the node's load, draws over a spark,
-a raindrop or ash, or takes a click meant for it. With reduced
-motion it holds still: the odd flake.
+a raindrop or ash, covers a name on the map, or takes a click meant for it. With reduced
+motion it holds still: the odd flake, and a cap of snow on whatever is idle.
 
 While a holiday is showing, the sparkle button in the header turns the seasonal
 touches off and on; ⌘K has the same switch, and a preview of each holiday's week

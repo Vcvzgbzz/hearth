@@ -1,4 +1,5 @@
-/** Christmas: a Santa hat on the flame. */
+/** Christmas: a Santa hat on the flame, and snow on the map. */
+import { MapSnow } from "./christmasMap.js";
 import type { SeasonArt } from "./index.js";
 
 // The trim is white on either page; its outline holds it against the light one.
@@ -17,4 +18,4 @@ function Hat() {
   );
 }
 
-export const christmas: SeasonArt = { label: "Christmas", Logo: Hat };
+export const christmas: SeasonArt = { label: "Christmas", Logo: Hat, Map: MapSnow };

@@ -65,9 +65,11 @@ whether it may run, `routing/` says where, `queue/` says when, and `wire/` does 
   `programs.ts`, and its character grid is `grid.ts`. The holidays the console dresses for are
   `season.ts` (the calendar and the per-browser choice), `seasonStore.ts` (what shows now) and
   `seasons/`, where each is `<holiday>.tsx` (its name and the shape on the flame), `<holiday>Smoke.ts`
-  (its part of the smoke), listed in
+  (its part of the smoke) and `<holiday>Map.tsx` (its layer over the Topology map), listed in
   `index.tsx` and `smokes.ts`, over what they share: `splice.ts` (how a part joins the smoke's shaders,
-  and what it must define), `sprite.ts` (pictures in characters), `glyphs.ts` (what stands in for a character no font has), `spots.ts` (what a click can claim). The routing map is
+  and what it must define), `sprite.ts` (pictures in characters), `glyphs.ts` (what stands in for a character no font has), `spots.ts` (what a click can claim),
+  `mapLayer.tsx` and `mapView.ts` (the canvas over the map, and where on it everything stands that
+  `Topology.tsx` marks), and the arithmetic of one effect each, such as `drift.ts` (snow). The routing map is
   `Routing.tsx` (layout), `flowNodes.tsx` (one view per kind of node) and
   `draft.ts` (`NODES`: what drawing a line from or onto each kind changes in the
   file), and an adapter's block and panel are `Adapters.tsx` with
