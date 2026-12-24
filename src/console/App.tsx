@@ -1,7 +1,8 @@
 /** hearth console 2.0: a sidebar of pages over one live store, the topology first. */
 import { Activity as ActivityIcon, AlertTriangle, Boxes, CheckCircle2, FileCog, Flame, Globe, Handshake, BarChart3, KeyRound, ListOrdered, LogOut, Moon, Network, Puzzle, ScrollText, Split, Sun, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { strip, WINDOW_MS } from "./strip.js";
 import { Boundary } from "./Boundary.js";
 import { Config } from "./config.js";
 import { Logs } from "./logs.js";
@@ -257,8 +258,6 @@ function Health() {
   );
 }
 
-const WINDOW_MS = 10 * 60_000;
-
 /**
  * The last ten minutes as a pulse: every finished request a tick (height by how long it ran,
  * red if it failed), queue depth a soft area behind. Rhythm and trend, which counts cannot show.
@@ -269,31 +268,31 @@ function Activity() {
   const now = Date.now();
   const W = 1000;
   const H = 48;
+  // The moment the bars are placed against; moved up now and then so their numbers stay small.
+  const base = useRef(now);
+  if (now - base.current > 20 * WINDOW_MS) base.current = now;
+  const { slide, bars, failed } = strip(calls, now, base.current, W, H);
   const x = (t: number) => ((t - (now - WINDOW_MS)) / WINDOW_MS) * W;
-  const recent = calls.filter((c) => c.t > now - WINDOW_MS);
-  const longest = Math.max(1000, ...recent.map((c) => c.ms));
   const depth = hist.filter((h) => h.t > now - WINDOW_MS);
   const peak = Math.max(4, ...depth.map((h) => h.queued));
   const area = depth.length > 1
     ? `M${x(depth[0]!.t)},${H} ` + depth.map((h) => `L${x(h.t)},${H - (h.queued / peak) * (H - 6)}`).join(" ") + ` L${x(depth[depth.length - 1]!.t)},${H} Z`
     : "";
-  const failed = recent.filter((c) => !c.ok).length;
   return (
     <div className="flex items-end gap-4">
       <div className="min-w-0 flex-1">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-12 w-full" aria-label="requests over the last ten minutes">
           {area && <path d={area} fill="var(--warn)" opacity={0.12} />}
           <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} stroke="var(--border)" />
-          {recent.map((c, i) => {
-            const h = 4 + Math.sqrt(c.ms / longest) * (H - 8);
-            return <rect key={i} x={x(c.t) - 0.75} y={H - h} width={1.5} height={h} rx={0.75}
-                         fill={c.ok ? "var(--ok)" : "var(--bad)"} opacity={c.ok ? 0.75 : 1} />;
-          })}
+          <g transform={`translate(${-slide} 0)`}>
+            {bars.map((b) => <rect key={b.key} x={b.x - 0.75} y={H - b.h} width={1.5} height={b.h} rx={0.75}
+                                   fill={b.ok ? "var(--ok)" : "var(--bad)"} opacity={b.ok ? 0.75 : 1} />)}
+          </g>
         </svg>
         <div className="mt-1 flex justify-between text-[10px] text-dim"><span>10 min ago</span><span>now</span></div>
       </div>
       <div className="shrink-0 pb-4 text-right text-[11px] leading-4 text-dim">
-        <div><b className="tabular font-semibold text-fg">{recent.length}</b> requests</div>
+        <div><b className="tabular font-semibold text-fg">{bars.length}</b> requests</div>
         <div className={failed ? "text-bad" : undefined}><b className="tabular font-semibold">{failed}</b> failed</div>
       </div>
     </div>
