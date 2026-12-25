@@ -17,6 +17,8 @@ import { NEW, NewDialog, Refs, refsOf, Review } from "./config.js";
 import { BAYS, bayRoom, callersIn, draftView, EVERYONE, list, movedBay, movedHardware, obj, ordered, put, routerFor, usersOf, withCaller, callerChoices, paneChoices, restacked, STACK, unstacked } from "./draft.js";
 import { change, chooseAt, dirty, edits, follow, loadDraft, redo, revert, review, showRouter, undo, useEdit, addRouter, askAt } from "./editStore.js";
 import { Menu, VersionsButton, openVersions } from "./editor.js";
+import { artOf } from "./seasons/index.js";
+import { useSeason } from "./seasonStore.js";
 import { control, go, openPlugin, request, restartNode, select, toast, useStore, mintKey, revokeKey, rotateKey } from "./store.js";
 import { Button, cx, Dialog, Dot, type Tone } from "./ui.js";
 
@@ -25,7 +27,7 @@ type Card = { title: string; sub: string; tone: Tone; icon: ReactNode; meter?: [
 
 const CardNode = memo(function CardNode({ data }: NodeProps<Node<Card>>) {
   return (
-    <div className={cx(
+    <div data-lands={data.busy ? "busy" : "idle"} className={cx(
       "w-[200px] rounded-xl border bg-panel px-3 py-2 shadow-sm transition-colors",
       data.selected ? "border-accent ring-2 ring-accent/25" : "border-line hover:border-dim/40",
     )}>
@@ -60,7 +62,7 @@ type Caller = { name: string; router: string | null; /** It only goes where ever
 /** A caller, as a chip among the others that go by the same router. */
 const CallerNode = memo(function CallerNode({ data }: NodeProps<Node<Caller>>) {
   return (
-    <div className="flex h-[30px] w-[150px] items-center gap-1.5 rounded-lg border border-line bg-panel px-2 shadow-sm" title={`${data.name === EVERYONE ? "Any caller not listed here" : data.name === "local" ? "Requests from this machine, with no api key" : "Requests with the api key of this label"}.${data.follows ? " It goes wherever everyone else does." : ""}${data.editable ? " Drag it onto a router, or onto the callers of one, to say which rules its requests go by; or click it to choose." : ""}`}>
+    <div data-lands={data.busy ? "busy" : "idle"} className="flex h-[30px] w-[150px] items-center gap-1.5 rounded-lg border border-line bg-panel px-2 shadow-sm" title={`${data.name === EVERYONE ? "Any caller not listed here" : data.name === "local" ? "Requests from this machine, with no api key" : "Requests with the api key of this label"}.${data.follows ? " It goes wherever everyone else does." : ""}${data.editable ? " Drag it onto a router, or onto the callers of one, to say which rules its requests go by; or click it to choose." : ""}`}>
       <span className="shrink-0 text-dim">{data.name === EVERYONE ? <Users size={12} /> : data.name === "local" ? <Monitor size={12} /> : <KeyRound size={12} />}</span>
       <span className={cx("truncate text-[12px]", data.name !== EVERYONE && "font-mono", data.follows && "text-dim")}>{data.name === EVERYONE ? "everyone else" : data.name}</span>
       <span className="ml-auto shrink-0"><Dot tone={data.busy ? "accent" : "info"} pulse={data.busy} /></span>
@@ -76,7 +78,7 @@ type Bay = { label: string; own: boolean; /** It can be dragged to another place
 const BayNode = memo(function BayNode({ data }: NodeProps<Node<Bay>>) {
   return (
     <div className={cx("h-full w-full rounded-2xl border border-dashed", data.own ? "border-accent/50" : "border-info/50")}>
-      <div className="truncate px-2.5 pt-1.5 text-[10px] uppercase tracking-wide text-dim" title={data.moves ? "Drag the box to stand these somewhere else in the row" : undefined}>{data.label}</div>
+      <div data-cover="words" className="truncate px-2.5 pt-1.5 text-[10px] uppercase tracking-wide text-dim" title={data.moves ? "Drag the box to stand these somewhere else in the row" : undefined}>{data.label}</div>
       <Handle type="source" id="down" position={Position.Bottom} isConnectable={false} />
     </div>
   );
@@ -239,7 +241,7 @@ const GroupNode = memo(function GroupNode({ data }: NodeProps<Node<Group>>) {
     )}>
       <Handle type="target" position={Position.Left} />
       {data.up !== undefined && <Handle type="target" id="up" position={Position.Top} isConnectable={false} style={{ left: "auto", right: data.up, transform: "translate(50%, -50%)" }} />}
-      <div className={cx("flex items-center gap-2 px-3 pt-2 text-[11px]", data.moves && "cursor-grab")} title={data.moves ? "Drag it onto another machine: what runs on it goes too" : undefined}>
+      <div data-cover="words" className={cx("flex items-center gap-2 px-3 pt-2 text-[11px]", data.moves && "cursor-grab")} title={data.moves ? "Drag it onto another machine: what runs on it goes too" : undefined}>
         <span className={data.hot ? "text-ok" : "text-dim"}>{data.icon}</span>
         <span className="font-semibold uppercase tracking-wide">{data.title}</span>
         <span className="truncate text-dim" title={data.tip}>{data.sub}</span>
@@ -263,6 +265,7 @@ const GroupNode = memo(function GroupNode({ data }: NodeProps<Node<Group>>) {
                       document.addEventListener("pointerup", drop, { once: true });
                     }}
                     onClick={(e) => { e.stopPropagation(); select({ kind: "backend", id: c.name }); }}
+                    data-lands={c.busy ? "busy" : "idle"} data-lands-key={c.name}
                     className={cx("nodrag nopan flex h-8 items-center gap-1.5 rounded-lg border bg-panel px-2 text-left text-[11px] transition-colors", data.drop !== undefined && "cursor-grab",
                       data.picked === c.name ? "border-accent" : c.busy ? "border-accent/50" : "border-line hover:border-dim/40")}>
               <Dot tone={c.tone} pulse={c.busy} />
@@ -281,7 +284,7 @@ type Machine = { title: string; sub: string; /** The machine a backend let go he
 const MachineNode = memo(function MachineNode({ data }: NodeProps<Node<Machine>>) {
   return (
     <div className="h-full w-full rounded-3xl border border-line bg-panel/40">
-      <div className="flex items-center gap-2 px-4 pt-2.5 text-[12px]">
+      <div data-cover="words" className="flex items-center gap-2 px-4 pt-2.5 text-[12px]">
         {data.icon ?? <Server size={13} className="text-dim" />}
         <span className="font-semibold">{data.title}</span>
         <span className="truncate text-dim">{data.sub}</span>
@@ -296,6 +299,7 @@ type Ghost = { label: string; state: "linked" | "offered" | "dead"; warm: boolea
 const GhostNode = memo(function GhostNode({ data }: NodeProps<Node<Ghost>>) {
   return (
     <button title={data.hint} onClick={(e) => { e.stopPropagation(); data.onClick(); }}
+            data-lands={data.state !== "linked" ? undefined : data.busy ? "busy" : "idle"} data-cover={data.state !== "linked" ? "" : undefined}
             className={cx(
               "flex h-[30px] w-[190px] items-center gap-1.5 rounded-lg border px-2 text-left text-[11px] transition-colors",
               data.state === "linked" && "border-line bg-panel shadow-sm",
@@ -319,8 +323,8 @@ const HomeNode = memo(function HomeNode({ data }: NodeProps<Node<Home>>) {
   return (
     <div className={cx("h-full w-full rounded-3xl border bg-panel/40", data.selected ? "border-accent ring-2 ring-accent/25" : "border-line")}>
       <div className="px-4 pt-2.5 text-[12px]">
-        <div className="flex items-center gap-2"><Flame size={13} className="shrink-0 text-accent" /><span className="truncate font-semibold">{data.title}</span></div>
-        <div className="truncate text-[11px] text-dim">{data.sub} · requests from</div>
+        <div data-cover="words" className="flex items-center gap-2"><Flame size={13} className="shrink-0 text-accent" /><span className="truncate font-semibold">{data.title}</span></div>
+        <div data-cover="words" className="truncate text-[11px] text-dim">{data.sub} · requests from</div>
       </div>
       <Handle type="source" id="down" position={Position.Bottom} isConnectable={false} />
     </div>
@@ -859,6 +863,8 @@ export function Topology() {
   const [adding, setAdding] = useState<string | null>(null);
   const [providing, setProviding] = useState(false);
   const flow = useRef<ReactFlowInstance | null>(null);
+  // In a holiday's week that holiday may lay something over the map: data-lands marks what it can land on, data-cover the other text.
+  const MapArt = artOf(useSeason())?.Map;
   const waiting = live.config.restartPending;
   // Escape closes the panel beside the picture.
   useEffect(() => {
@@ -1016,6 +1022,7 @@ export function Topology() {
     >
       <Background gap={20} size={1} color="var(--border)" />
       <Controls showInteractive={false} position="bottom-left" />
+      {MapArt && <MapArt />}
       {draft && providing && (
         <ProviderDialog taken={Object.keys(obj(draft.backends))} onClose={() => setProviding(false)}
                         onCreate={(id, backend) => { change((d) => put(d, "backends", id, backend)); setProviding(false); select({ kind: "backend", id }); }} />

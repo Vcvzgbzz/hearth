@@ -238,7 +238,8 @@ flows: { rest: { inputs: ["*"], steps: [{ to: { asked: true } }] } }
   // on loopback is what /control trusts. Script running here can change what
   // this node lends and write the config file — and peer-chosen model ids are
   // rendered all over it.
-  for (const f of readdirSync(uiDir)) {
+  for (const f of readdirSync(uiDir, { recursive: true, encoding: "utf8" })) {
+    if (!statSync(join(uiDir, f)).isFile()) continue;
     assert.doesNotMatch(readFileSync(join(uiDir, f), "utf8"), /dangerouslySetInnerHTML/,
       `${f} reintroduces raw markup into the console`);
   }
