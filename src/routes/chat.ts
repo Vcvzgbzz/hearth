@@ -8,7 +8,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { type ActionFacts, actionDecls } from "../routing/actions.js";
 import { PeerStatusError, QueueFullError, Refusal } from "../errors.js";
-import { relayAnthropic, staleThinking, toAnthropic, withoutStale } from "../wire/anthropic.js";
+import { cachedRequest, relayAnthropic, staleThinking, toAnthropic, withoutStale } from "../wire/anthropic.js";
 import { type BackendConfig, backendAuth } from "../config/backends.js";
 import type { HearthConfig } from "../config/config.js";
 import { callerDecls, flowsFor, routerDecls } from "../config/flows.js";
@@ -91,10 +91,15 @@ export function chatRoutes(ctx: RouteContext) {
     const emulate = cfg.models[model]?.emulate ?? null;
     const { count, ...deadline } = opts;
     const url = to.url;
-    const reach = { ...deadline, headers: backendAuth(to.format, to.key, to.headers) };
+    let reach = { ...deadline, headers: backendAuth(to.format, to.key, to.headers) };
     const sent = without(pool.models.outboundBody(model, payload), to.drop);
     if (to.format === "anthropic") {
-      const body = toAnthropic(sent, to.promptCache, to.promptCacheTtl);
+      // A caller that speaks the Messages API too is not put through a chat completion and back.
+      const direct = res instanceof MessagesResponse ? res : null;
+      const own = direct?.own(sent) ?? null;
+      const body = own === null ? toAnthropic(sent, to.promptCache, to.promptCacheTtl) : to.promptCache ? cachedRequest(own, to.promptCacheTtl) : own;
+      const beta = own === null ? "" : [reach.headers["anthropic-beta"], direct!.asked!.beta].filter(Boolean).join(",");
+      if (beta !== "") reach = { ...reach, headers: { ...reach.headers, "anthropic-beta": beta } };
       let up = await send(`${url}/v1/messages`, { json: body, ...reach });
       if (up.status === 400) {
         const said = await up.text();
@@ -108,7 +113,7 @@ export function chatRoutes(ctx: RouteContext) {
       if (to.key && refusedKey(up.status) && !res.headersSent) { await up.text(); throw new BackendFailed(502, KEY_REFUSED); }
       if (spare && up.status >= 500 && !res.headersSent) throw new BackendFailed(up.status, (await up.text()).slice(0, 200));
       const asks = typeof sent.stream_options === "object" && sent.stream_options !== null && (sent.stream_options as Record<string, unknown>).include_usage === true;
-      return relayAnthropic(up, res, { model: String(sent.model ?? model), usage: asks, ...(count ? { meter: count } : {}) });
+      return relayAnthropic(up, res, { model: String(sent.model ?? model), usage: asks, ...(count ? { meter: count } : {}), ...(own !== null ? { own: direct! } : {}) });
     }
     const options = typeof sent.stream_options === "object" && sent.stream_options !== null ? sent.stream_options as Record<string, unknown> : {};
     // A provider says what a stream cost only when asked. Asked here for the count, the report is kept from a caller who did not ask for it.
@@ -785,7 +790,9 @@ export function chatRoutes(ctx: RouteContext) {
         requests.refused(m, out.model, e);
         throw e;
       }
-      await chat(m, out.model, chatOf(body), deferred);
+      const asked = chatOf(body);
+      out.asked = { body, chat: asked, beta: String(c.req.headers["anthropic-beta"] ?? "") };
+      await chat(m, out.model, asked, deferred);
     } catch (e) {
       fail(m.res, e);
     }

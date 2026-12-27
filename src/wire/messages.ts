@@ -2,12 +2,15 @@
  * The `/v1/messages` door: a Messages API request is rewritten as a chat completion, served like
  * any other, and its answer rewritten back on the way out, so a Messages client can use whatever
  * this node routes to. `src/anthropic.ts` is the other direction, for a backend that speaks it.
+ * Where the two meet, the request goes out as the caller wrote it and the answer comes back as the
+ * backend wrote it: see `MessagesResponse.own`.
  */
 import type { ServerResponse } from "node:http";
 import { StringDecoder } from "node:string_decoder";
 import { Writable } from "node:stream";
+import { isDeepStrictEqual } from "node:util";
 
-import { args } from "./anthropic.js";
+import { args, type OwnAnswer } from "./anthropic.js";
 import { MAX_HELD_CHARS } from "./upstream.js";
 
 type Doc = Record<string, unknown>;
@@ -223,7 +226,7 @@ export class MessagesStream {
  * path expects, and what it is given goes on to `res` rewritten: a stream as it arrives, a JSON
  * answer or an error once it is whole.
  */
-export class MessagesResponse extends Writable {
+export class MessagesResponse extends Writable implements OwnAnswer {
   statusCode = 200;
   headersSent = false;
   private readonly headers = new Map<string, string | number | readonly string[]>();
@@ -232,6 +235,14 @@ export class MessagesResponse extends Writable {
   private held = "";
   /** The id the caller asked for, which every answer names. */
   model = "";
+  /** The caller's request, the chat completion it was rewritten as, and the betas it was written for. */
+  asked: { body: Doc; chat: Doc; beta: string } | null = null;
+  /** A backend's own answer that came whole, sent in place of the rewrite. */
+  private answer: { status: number; text: string } | null = null;
+  /** Whether a backend's own stream is going out as it comes; what the chat path writes is then for its count alone. */
+  private passing = false;
+  /** A passed stream's first event while it is still arriving: the one event that names the model. */
+  private first: Buffer | null = Buffer.alloc(0);
 
   constructor(private readonly res: ServerResponse) {
     super();
@@ -263,8 +274,60 @@ export class MessagesResponse extends Writable {
     return Object.fromEntries([...this.headers].filter(([k]) => k.startsWith("x-") || k === "retry-after" || k === "connection"));
   }
 
+  /**
+   * The caller's own request under the backend's name for the model, for a backend that speaks the
+   * Messages API: thinking, cache marks and fields this node does not know reach it as they were
+   * written. Null when `sent` no longer asks what the caller asked: a prompt, a parameter or a field
+   * this node added or took away is carried only by the request it writes itself.
+   */
+  own(sent: Doc): Doc | null {
+    if (this.asked === null) return null;
+    const { model: _was, ...was } = this.asked.chat;
+    const { model: _is, ...is } = sent;
+    return isDeepStrictEqual(was, is) ? { ...this.asked.body, model: sent.model } : null;
+  }
+
+  whole(status: number, raw: string): void {
+    try {
+      const doc: unknown = JSON.parse(raw);
+      if (!isObj(doc)) return;
+      this.answer = { status, text: status < 400 && typeof doc.model === "string" ? JSON.stringify({ ...doc, model: this.model }) : raw };
+    } catch {
+      // Not a Messages answer: the rewrite says what can be said of it.
+    }
+  }
+
+  part(chunk: Buffer): void {
+    if (this.stream === null) return;
+    this.passing = true;
+    if (this.first === null) return void this.res.write(chunk);
+    this.first = Buffer.concat([this.first, chunk]);
+    const end = /\r?\n\r?\n/.exec(this.first.toString("latin1"));
+    if (end === null) return;
+    const head = this.first.subarray(0, end.index + end[0].length);
+    const rest = this.first.subarray(head.length);
+    this.first = null;
+    this.res.write(this.named(head.toString("utf8")));
+    if (rest.length > 0) this.res.write(rest);
+  }
+
+  /** A stream's opening event under the id the caller asked for; any other event as it is. */
+  private named(event: string): string {
+    const lines = event.split(/\r?\n/);
+    const at = lines.findIndex((l) => l.startsWith("data:"));
+    try {
+      const data = JSON.parse(lines[at]!.slice(5)) as Doc;
+      if (data.type !== "message_start" || !isObj(data.message) || typeof data.message.model !== "string") return event;
+      lines[at] = `data: ${JSON.stringify({ ...data, message: { ...data.message, model: this.model } })}`;
+      return lines.join("\n");
+    } catch {
+      return event;
+    }
+  }
+
   override _write(chunk: Buffer | string, _enc: BufferEncoding, done: (e?: Error | null) => void): void {
     if (!this.headersSent) this.writeHead(this.statusCode);
+    if (this.passing) return done();
     this.held += this.decoder.write(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
     if (this.stream === null) return done();
     let out = "";
@@ -287,8 +350,17 @@ export class MessagesResponse extends Writable {
   override _final(done: (e?: Error | null) => void): void {
     if (!this.headersSent) this.writeHead(this.statusCode);
     const rest = this.held + this.decoder.end();
+    if (this.passing) {
+      // A stream that ended inside its first event has nothing after it to wait for.
+      this.res.end(this.first ?? undefined);
+      return done();
+    }
     if (this.stream !== null) {
       this.res.end(this.stream.end());
+      return done();
+    }
+    if (this.answer !== null) {
+      this.res.writeHead(this.answer.status, { ...this.passed(), "Content-Type": "application/json", "Content-Length": Buffer.byteLength(this.answer.text) }).end(this.answer.text);
       return done();
     }
     let body: Doc;

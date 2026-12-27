@@ -80,6 +80,9 @@ its compatibility layer before relying on one of those.
 `format: anthropic` on a backend makes the node speak the Messages API to it.
 Callers still send and receive chat completions; the request and the answer
 are rewritten on the way through, streams included.
+A caller that speaks the Messages API itself, through `/v1/messages`, is not
+put through a chat completion and back: see
+[Messages API clients](endpoints.md#messages-api-clients).
 
 ```yaml
 backends:
