@@ -44,19 +44,19 @@ const nameFrom = (url: string): string => {
   }
 };
 
-const input = "h-8 w-full rounded-md border border-line bg-bg px-2 text-[13px] focus:border-accent focus:outline-none";
+const input = "h-8 w-full rounded-md border border-line bg-bg px-2 text-[14px] focus:border-accent focus:outline-none";
 
 function Field({ label, hint, bad, children }: { label: string; hint?: string; /** The hint says what is wrong with the value. */ bad?: boolean; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
       <span className="text-[12px] font-medium">{label}</span>
       {children}
-      {hint && <span className={cx("text-[11px]", bad ? "text-bad" : "text-dim")}>{hint}</span>}
+      {hint && <span className={cx("text-[12px]", bad ? "text-bad" : "text-dim")}>{hint}</span>}
     </label>
   );
 }
 
-const H = "text-[11px] font-semibold uppercase tracking-wide text-dim";
+const H = "text-[12px] font-semibold first-letter:uppercase text-dim";
 
 /** A name as it is typed: lowercase, anything but letters, digits and dashes turned into a dash, as in `my.tools` to `my-tools`. */
 const asName = (v: string) => v.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
@@ -81,7 +81,7 @@ function HeadersField({ rows, onChange }: { rows: { name: string; value: string 
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-[12px] font-medium">Headers (optional)</span>
-      <span className="text-[11px] text-dim">Sent to it on every call, for a service that takes its key in a header of its own, such as <code className={mono}>X-Api-Key</code>. Each value is the name of a variable in hearth&rsquo;s environment, or the value itself, which then goes in the file. A caller&rsquo;s header of the same name is replaced, and its hearth key is never passed on.</span>
+      <span className="text-[12px] text-dim">Sent to it on every call, for a service that takes its key in a header of its own, such as <code className={mono}>X-Api-Key</code>. Each value is the name of a variable in hearth&rsquo;s environment, or the value itself, which then goes in the file. A caller&rsquo;s header of the same name is replaced, and its hearth key is never passed on.</span>
       {rows.map((r, i) => {
         const literal = r.value.trim() !== "" && !isVarName(r.value.trim());
         return (
@@ -227,7 +227,7 @@ ${envRows.map((r) => `        ${r.name.trim()}: env:${r.from.trim() || r.name.tr
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-[12px] font-medium">Environment</span>
-            <span className="text-[11px] text-dim">What the program needs, such as its API key, each read from a variable in hearth's own environment. It sees these, and of hearth's only PATH, HOME and TMPDIR.</span>
+            <span className="text-[12px] text-dim">What the program needs, such as its API key, each read from a variable in hearth's own environment. It sees these, and of hearth's only PATH, HOME and TMPDIR.</span>
             {env.map((r, i) => (
               <span key={i} className="flex items-center gap-1">
                 <input className={cx(input, mono)} value={r.name} placeholder="SOME_API_KEY" onChange={(e) => setEnv(env.map((x, j) => (j === i ? { ...x, name: e.target.value.replace(/[^A-Za-z0-9_]/g, "") } : x)))} />
@@ -267,7 +267,7 @@ ${envRows.map((r) => `        ${r.name.trim()}: env:${r.from.trim() || r.name.tr
           <Field label="Name" bad={!!name && nameProblem !== null} hint={nameProblem ?? `callers reach it at /plugins/${name || "<name>"}${at ? at.path : "/"} with their hearth key`}>
             <input className={cx(input, mono, nameProblem && name && "border-bad")} value={name} onChange={(e) => setName(asName(e.target.value))} />
           </Field>
-          <p className="text-[11px] text-dim">Nothing is written until you review it. hearth reads plugins at startup, so a new one starts after a restart.</p>
+          <p className="text-[12px] text-dim">Nothing is written until you review it. hearth reads plugins at startup, so a new one starts after a restart.</p>
         </section>
       )}
       {err && <div className="text-[12px] text-bad">{err}</div>}
@@ -413,7 +413,7 @@ export function AddPlugin({ onClose }: { onClose: () => void }) {
       ) : (
         <form className="flex flex-col gap-4 overflow-auto p-4" onSubmit={(e) => { e.preventDefault(); if (!found) void check(); else if (!nameProblem && hooks.size) void review(); }}>
           <section className="flex flex-col gap-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-dim">Where it is</div>
+            <div className="text-[12px] font-semibold first-letter:uppercase text-dim">Where it is</div>
             <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
               <Field label="Address" hint="hearth reads what it handles from <address>/manifest, and calls the address once per hook.">
                 <input autoFocus className={cx(input, mono)} value={url} placeholder="http://127.0.0.1:9000/hook" onChange={(e) => { setUrl(e.target.value); setFound(null); setProblem(null); }} />
@@ -434,7 +434,7 @@ export function AddPlugin({ onClose }: { onClose: () => void }) {
           {found && (
             <>
               <section className="flex flex-col gap-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-dim">What it runs on</div>
+                <div className="text-[12px] font-semibold first-letter:uppercase text-dim">What it runs on</div>
                 <p className="text-[12px] text-dim">What it declares. Untick any you do not want; hearth never calls it for anything it does not declare.</p>
                 <div className="flex flex-wrap gap-2">
                   {all.map((h) => (
@@ -445,12 +445,12 @@ export function AddPlugin({ onClose }: { onClose: () => void }) {
                     </label>
                   ))}
                 </div>
-                {all.some((h) => !liveHook(h)) && <p className="text-[11px] text-dim">Dashed: declared, but this version of hearth does not run it yet.</p>}
+                {all.some((h) => !liveHook(h)) && <p className="text-[12px] text-dim">Dashed: declared, but this version of hearth does not run it yet.</p>}
               </section>
 
               {Object.keys(found.needs).length > 0 && (
                 <section className="flex flex-col gap-2">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-dim">Models it needs</div>
+                  <div className="text-[12px] font-semibold first-letter:uppercase text-dim">Models it needs</div>
                   <p className="text-[12px] text-dim">It asks hearth for these, which queues them like any other request. Wired here, a model is its default on every line; a line can wire its own.</p>
                   {Object.entries(found.needs).map(([slot, n]) => {
                     const options = modelsOfKind(pl, catalog, n.kind);
@@ -464,12 +464,12 @@ export function AddPlugin({ onClose }: { onClose: () => void }) {
                       </label>
                     );
                   })}
-                  {unwired.length > 0 && <p className="text-[11px] text-warn">Until {unwired.join(" and ")} {unwired.length === 1 ? "has" : "have"} a model, it is skipped on every line. A model's kind is set under Models (<code className={mono}>kind: embeddings</code>).</p>}
+                  {unwired.length > 0 && <p className="text-[12px] text-warn">Until {unwired.join(" and ")} {unwired.length === 1 ? "has" : "have"} a model, it is skipped on every line. A model's kind is set under Models (<code className={mono}>kind: embeddings</code>).</p>}
                 </section>
               )}
 
               <section className="flex flex-col gap-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-dim">Where it runs</div>
+                <div className="text-[12px] font-semibold first-letter:uppercase text-dim">Where it runs</div>
                 <label className="flex items-start gap-2 text-[12px]">
                   <input type="radio" name="where" className="mt-0.5" checked={!everyLine} onChange={() => setEveryLine(false)} />
                   <span><b className="font-medium">Where I put it</b> <span className="text-dim">— a block on the lines you choose on the Routing map.</span></span>
@@ -481,7 +481,7 @@ export function AddPlugin({ onClose }: { onClose: () => void }) {
               </section>
 
               <section className="flex flex-col gap-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-dim">What it is sent</div>
+                <div className="text-[12px] font-semibold first-letter:uppercase text-dim">What it is sent</div>
                 <p className="text-[12px] text-dim">It always gets the request's facts: its id, kind, model, caller and where it runs. Anything else leaves hearth only if ticked.</p>
                 {READS.map((r) => (
                   <label key={r.id} className="flex items-start gap-2 text-[12px]">
@@ -492,7 +492,7 @@ export function AddPlugin({ onClose }: { onClose: () => void }) {
               </section>
 
               <section className="flex flex-col gap-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-dim">When things go wrong</div>
+                <div className="text-[12px] font-semibold first-letter:uppercase text-dim">When things go wrong</div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label="If it can't answer" hint="down, slow or erroring">
                     <select className={input} value={onError} onChange={(e) => setOnError(e.target.value as "skip" | "refuse")}>
@@ -518,7 +518,7 @@ export function AddPlugin({ onClose }: { onClose: () => void }) {
               </section>
 
               <section className="flex flex-col gap-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-dim">Name</div>
+                <div className="text-[12px] font-semibold first-letter:uppercase text-dim">Name</div>
                 <Field label="Name" bad={!!name && nameProblem !== null} hint={nameProblem ?? "how hearth.yaml, routers and the logs refer to it"}>
                   <input className={cx(input, mono, nameProblem && name && "border-bad")} value={name} onChange={(e) => setName(asName(e.target.value))} />
                 </Field>
@@ -527,7 +527,7 @@ export function AddPlugin({ onClose }: { onClose: () => void }) {
           )}
 
           {err && <div className="text-[12px] text-bad">{err}</div>}
-          <p className="text-[11px] text-dim">Nothing is written until you review it. hearth reads plugins at startup, so a new one starts after a restart.</p>
+          <p className="text-[12px] text-dim">Nothing is written until you review it. hearth reads plugins at startup, so a new one starts after a restart.</p>
         </form>
       )}
 
