@@ -98,7 +98,7 @@ export function Inspector() {
       <>
         <Row k="lending"><Switch label="lending" on={d.controls.lending} onChange={(on) => void control({ lending: on }, on ? "lending resumed" : "lending paused")} /></Row>
         <Row k="borrowing"><Switch label="borrowing" on={d.controls.borrowing} onChange={(on) => void control({ borrowing: on }, on ? "borrowing resumed" : "borrowing paused")} /></Row>
-        <p className="mt-2 text-[11px] text-dim">Pausing applies at once and is not written to the config; a restart clears it.</p>
+        <p className="mt-2 text-[12px] text-dim">Pausing applies at once and is not written to the config; a restart clears it.</p>
         <Row k="lent">{[...d.share, ...(live.controls.lending ? live.catalog.flatMap((m) => { const to = lentOnlyTo(live, m); return to.length ? [`${m} (to ${to.join(", ")})`] : []; }) : [])].join(", ") || "nothing"}</Row>
       </>
     );
@@ -150,7 +150,7 @@ export function Inspector() {
             {p.unmapped!.map((m) => (
               <div key={m} className="flex items-center gap-2">
                 <span className={mono}>{m}</span>
-                <button className="ml-auto text-[11px] text-accent hover:underline"
+                <button className="ml-auto text-[12px] text-accent hover:underline"
                         onClick={() => void control({ link: { peer: p.name, mine: m, theirs: m } }, `linked ${m}`)}>link</button>
               </div>
             ))}
@@ -177,12 +177,12 @@ export function Inspector() {
     <aside className={cx("shrink-0 overflow-auto border-l border-line bg-panel p-4 max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-10 max-xl:max-w-full max-xl:shadow-xl", isObj(entry) ? "w-[440px]" : "w-[340px]")}>
       <div className="mb-2 flex items-center">
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-dim">{sel.kind === "self" ? "this node" : sel.kind === "resource" ? "hardware" : sel.kind}{navigator.clipboard && <button className="hover:text-fg" aria-label="copy a link to this" title="copy a link to this" onClick={copyLink}><Link2 size={12} /></button>}</div>
+          <div className="flex items-center gap-1.5 text-[12px] first-letter:uppercase text-dim">{sel.kind === "self" ? "this node" : sel.kind === "resource" ? "hardware" : sel.kind}{navigator.clipboard && <button className="hover:text-fg" aria-label="copy a link to this" title="copy a link to this" onClick={copyLink}><Link2 size={12} /></button>}</div>
           <div className="text-base font-semibold">{title}</div>
         </div>
         {/* What it is doing is here; what it is set to is the same node's settings. */}
         {editable && sel.kind === "peer" && (
-          <button className="ml-auto rounded-md border border-line px-2 py-1 text-[11px] hover:bg-muted" onClick={() => go("config")}>settings</button>
+          <button className="ml-auto rounded-md border border-line px-2 py-1 text-[12px] hover:bg-muted" onClick={() => go("config")}>settings</button>
         )}
         {isObj(entry) && <button className="ml-auto text-dim hover:text-bad" aria-label={`delete ${sel.id}`} title="take this out of the draft" onClick={() => { change((x) => put(x, section!, sel.id, undefined)); select(null); }}><Trash2 size={15} /></button>}
         <button className={cx("text-dim hover:text-fg", !(isObj(entry) || (editable && sel.kind === "peer")) && "ml-auto")} aria-label="close" onClick={() => select(null)}><X size={16} /></button>
@@ -190,13 +190,13 @@ export function Inspector() {
       {body ?? <Empty>gone</Empty>}
       {/* What is above is what runs now; what is below is the file, which may be ahead of it. */}
       {section && live.config.restartPending.includes(section) && (
-        <div className="mt-3 rounded-md border border-warn/50 bg-warn/10 px-2 py-1.5 text-[11px] text-warn">Published changes to {section} are not running yet: what is shown above is what runs now, and restarting hearth applies the settings below.</div>
+        <div className="mt-3 rounded-md border border-warn/50 bg-warn/10 px-2 py-1.5 text-[12px] text-warn">Published changes to {section} are not running yet: what is shown above is what runs now, and restarting hearth applies the settings below.</div>
       )}
       {/* Its settings, as the Config page has them, changing the same draft. */}
       {isObj(entry) && draft && (
         <div className="mt-4 border-t border-line pt-3">
-          <div className="mb-1 text-[11px] uppercase tracking-wide text-dim">settings</div>
-          <div className="mb-2 text-[11px] text-dim">Changes join the draft. Most of these apply only after a restart, which the review says before anything is written.</div>
+          <div className="mb-1 text-[12px] first-letter:uppercase text-dim">settings</div>
+          <div className="mb-2 text-[12px] text-dim">Changes join the draft. Most of these apply only after a restart, which the review says before anything is written.</div>
           <Refs.Provider value={refsOf(draft, d.catalog ?? [])}>
             <Value name={sel.id} v={entry} path={[section!, sel.id]} err={err} compact onChange={(n) => change((x) => put(x, section!, sel.id, n))} />
           </Refs.Provider>
@@ -251,7 +251,7 @@ export function Models() {
   return (
     <Card className="overflow-hidden">
       <table className="w-full text-left">
-        <thead className="border-b border-line bg-muted/50 text-[11px] uppercase tracking-wide text-dim">
+        <thead className="border-b border-line bg-muted/50 text-[12px] [&_th]:first-letter:uppercase text-dim">
           <tr>
             <th className="px-4 py-2 font-medium">model</th>
             <th className="px-2 py-2 font-medium">state</th>
@@ -279,7 +279,7 @@ export function Models() {
                               if (word === "warm" && !confirm(`Evict ${m}? It leaves the card and the next request for it pays the reload.`)) return;
                               act(word === "warm" ? `evict:${m}` : `warm:${m}`, word === "warm" ? () => evict(m) : () => warm(m));
                             }}
-                            className={cx("h-6 rounded-md border border-line px-2 text-[12px] hover:bg-muted hover:text-fg disabled:opacity-40", word === "warm" ? "text-dim" : "text-accent")}>
+                            className={cx("h-6 rounded-md border border-line px-2 text-[12px] hover:bg-muted hover:text-fg disabled:opacity-40", word === "warm" ? "text-dim" : "text-fg")}>
                       {doing ?? (word === "warm" ? "evict" : "warm")}
                     </button>
                   ) : <span className="text-dim">—</span>}
@@ -420,7 +420,7 @@ function DayChart({ day }: { day: Day }) {
         })}
         <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} stroke="var(--border)" />
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-dim">{hours.map((h) => <span key={h}>{h ? `${h}h ago` : "now"}</span>)}</div>
+      <div className="mt-1 flex justify-between text-[12px] text-dim">{hours.map((h) => <span key={h}>{h ? `${h}h ago` : "now"}</span>)}</div>
     </div>
   );
 }
@@ -437,7 +437,7 @@ function CallsPanel({ calls }: { calls: Call[] }) {
   const max = Math.max(1, ...shown.map((c) => c.waitedMs + c.ms));
   return (
     <div className="max-h-80 overflow-y-auto pr-1">
-      <div className="sticky top-0 grid grid-cols-[88px_56px_1fr_70px] gap-2 bg-bg pb-1 text-[10px] uppercase text-dim">
+      <div className="sticky top-0 grid grid-cols-[88px_56px_1fr_70px] gap-2 bg-bg pb-1 text-[12px] text-dim">
         <span>time</span>
         <span>result</span>
         <span>waited, then ran</span>
@@ -458,7 +458,7 @@ function CallsPanel({ calls }: { calls: Call[] }) {
           </div>
         );
       })}
-      <p className="pt-1 text-[10px] text-dim">newest first, up to 40 · only the timing is kept; prompts and replies never pass through hearth</p>
+      <p className="pt-1 text-[12px] text-dim">newest first, up to 40 · only the timing is kept; prompts and replies never pass through hearth</p>
     </div>
   );
 }
@@ -480,7 +480,7 @@ export function History() {
   return (
     <div>
       <div className="flex items-center gap-3 border-b border-line px-4 py-2">
-        <div className="mr-auto text-[11px] text-dim">Recent requests per model. The bar is p95 time: waiting, then running.</div>
+        <div className="mr-auto text-[12px] text-dim">Recent requests per model. The bar is p95 time: waiting, then running.</div>
         <div role="group" aria-label="range" className="flex rounded-lg border border-line p-0.5 text-[12px]">
           {(["10m", "24h"] as const).map((r) => (
             <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}
@@ -493,7 +493,7 @@ export function History() {
       {range === "24h" && day && <DayChart day={day} />}
       <div className="overflow-x-auto">
       <table className="w-full text-left">
-        <thead className="border-b border-line text-[11px] text-dim">
+        <thead className="border-b border-line text-[12px] text-dim">
           <tr>{["model", "requests", "failed", "wait p50", "run p50", "run p95", ""].map((h) => <th key={h} className="whitespace-nowrap px-4 py-2 font-medium">{h}</th>)}</tr>
         </thead>
         <tbody>

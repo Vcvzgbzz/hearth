@@ -31,13 +31,13 @@ const themes = { light, dark: { ...light, ...tokens(/\.dark \{[^}]*--bg[^}]*\}/)
 const SURFACES = ["bg", "panel", "muted"];
 const low: string[] = [];
 for (const [theme, t] of Object.entries(themes)) {
-  for (const k of Object.keys(t).filter((k) => ![...SURFACES, "border", "on-accent"].includes(k))) {
+  for (const k of Object.keys(t).filter((k) => ![...SURFACES, "border", "nav", "on-primary"].includes(k))) {
     for (const s of SURFACES) {
       const c = contrast(t[k]!, t[s]!);
       if (c < 4.5) low.push(`${theme}: ${k} on ${s} is ${c.toFixed(2)}`);
     }
   }
-  const c = contrast(t["on-accent"]!, t.accent!);
+  const c = contrast(t["on-primary"]!, t.accent!);
   if (c < 4.5) low.push(`${theme}: a primary button's words are ${c.toFixed(2)}`);
 }
 assert.deepEqual(low, []);

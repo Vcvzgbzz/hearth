@@ -56,8 +56,8 @@ function MirrorChart({ lent, borrowed, names }: { lent: Bar[]; borrowed: Bar[]; 
   return (
     <div className="px-4 pt-3">
       <div className="relative">
-      <span className="pointer-events-none absolute left-1 top-0 text-[10px] font-medium uppercase tracking-wide text-dim">lent · peers ran here</span>
-      <span className="pointer-events-none absolute bottom-0 left-1 text-[10px] font-medium uppercase tracking-wide text-dim">borrowed · you ran there</span>
+      <span className="pointer-events-none absolute left-1 top-0 text-[12px] font-medium first-letter:uppercase text-dim">lent · peers ran here</span>
+      <span className="pointer-events-none absolute bottom-0 left-1 text-[12px] font-medium first-letter:uppercase text-dim">borrowed · you ran there</span>
       <svg role="img" aria-label="tokens lent above the line and borrowed below it, per day" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-40 w-full">
         <rect x={0} y={mid} width={W} height={H - mid} fill="var(--muted)" opacity={0.35} />
         {lent.map((b, i) => {
@@ -75,7 +75,7 @@ function MirrorChart({ lent, borrowed, names }: { lent: Bar[]; borrowed: Bar[]; 
         <line x1={0} x2={W} y1={mid} y2={mid} stroke="var(--border)" vectorEffect="non-scaling-stroke" />
       </svg>
       </div>
-      <div className="mt-1 flex justify-between text-[11px] text-dim"><span>{lent[0]?.day}</span><span>{lent[lent.length - 1]?.day}</span></div>
+      <div className="mt-1 flex justify-between text-[12px] text-dim"><span>{lent[0]?.day}</span><span>{lent[lent.length - 1]?.day}</span></div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 py-2 text-[12px]">
         {[...names.map((n, k) => [n, COLORS[k] ?? OTHERS] as const), ["others", OTHERS] as const].map(([n, c]) => (
           <span key={n} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: c }} />{n}</span>
@@ -117,7 +117,7 @@ function LendingCard({ peers, prices }: { peers: PeerDays[]; prices: Prices }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto text-[15px] font-semibold">Lending</h2>
+        <h2 className="mr-auto text-[14px] font-semibold">Lending</h2>
         <Segmented name="lending range" value={days} options={[[7, "7 days"], [31, "31 days"]]} onChange={(d) => setDays(d)} />
         <Segmented name="lending group by" value={by} options={[["peer", "by peer"], ["model", "by model"]]} onChange={(b) => { setBy(b); setOpen(null); }} />
       </div>
@@ -130,7 +130,7 @@ function LendingCard({ peers, prices }: { peers: PeerDays[]; prices: Prices }) {
               <span><b className="tabular">{short(borrowed)}</b> <span className="text-dim">borrowed (you ran there)</span></span>
             </div>
             <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left">
-              <thead className="border-b border-line bg-muted/50 text-[11px] uppercase tracking-wide text-dim">
+              <thead className="border-b border-line bg-muted/50 text-[12px] [&_th]:first-letter:uppercase text-dim">
                 <tr>
                   <th className="px-4 py-2 font-medium">{by}</th>
                   {["lent requests", "lent tokens", "borrowed requests", "borrowed tokens", "failed"].map((h) => <th key={h} className="px-4 py-2 text-right font-medium">{h}</th>)}
@@ -205,7 +205,7 @@ function Chart({ bars, names, by }: { bars: Bar[]; names: string[]; by: By }) {
           );
         })}
       </svg>
-      <div className="mt-1 flex justify-between text-[11px] text-dim"><span>{bars[0]?.day}</span><span>{bars[bars.length - 1]?.day}</span></div>
+      <div className="mt-1 flex justify-between text-[12px] text-dim"><span>{bars[0]?.day}</span><span>{bars[bars.length - 1]?.day}</span></div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 py-2 text-[12px]">
         {[...names.map((n, k) => [n, COLORS[k] ?? OTHERS] as const), ["others", OTHERS] as const].map(([n, c]) => (
           <span key={n} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: c }} />{n === "others" ? "others" : label(by, n)}</span>
@@ -247,7 +247,7 @@ export function Usage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-[15px] font-semibold">Usage</h1>
+        <h1 className="mr-auto text-[14px] font-semibold">Usage</h1>
         <Segmented name="range" value={days} options={[[7, "7 days"], [31, "31 days"]]} onChange={(d) => setDays(d)} />
         <Segmented name="group by" value={by} options={[["caller", "by caller"], ["model", "by model"]]} onChange={(b) => { setBy(b); setOpen(null); }} />
       </div>
@@ -262,7 +262,7 @@ export function Usage() {
               <span className={sum.failed > 0 ? "text-bad" : "text-dim"}>{sum.requests > 0 ? `${((sum.failed / sum.requests) * 100).toFixed(1)}%` : "0%"} failed</span>
             </div>
             <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left">
-              <thead className="border-b border-line bg-muted/50 text-[11px] uppercase tracking-wide text-dim">
+              <thead className="border-b border-line bg-muted/50 text-[12px] [&_th]:first-letter:uppercase text-dim">
                 <tr>
                   <th className="px-4 py-2 font-medium">{by}</th>
                   {heads.map((h) => <th key={h} className={cx("px-4 py-2 font-medium", h !== "share" && "text-right")}>{h}</th>)}
@@ -296,7 +296,7 @@ export function Usage() {
         )}
       </Card>
       {lending && lending.length > 0 && <LendingCard peers={lending} prices={data?.prices ?? {}} />}
-      <p className="text-[11px] text-dim">Days are UTC. Cost is at the prices the models carry now.</p>
+      <p className="text-[12px] text-dim">Days are UTC. Cost is at the prices the models carry now.</p>
     </div>
   );
 }

@@ -394,9 +394,9 @@ export const SwitchNode = memo(function SwitchNode({ id, data }: NodeProps<Node<
       <div className="relative flex h-9 items-center gap-2 border-b border-line px-3">
         <Handle type="target" position={Position.Left} className={cx(PORT, HUE.flow!.dot)} style={{ left: -6 }} />
         <Split size={13} className="text-info" />
-        <span className="text-[10px] uppercase tracking-wide text-info">routing rule</span>
+        <span className="text-[10px] first-letter:uppercase text-info">routing rule</span>
         {data.editable ? <Renamed name={data.name} label={`name of rule ${data.name}`} onRename={(to) => rename({ kind: "flow", id: data.name }, to)} /> : <span className="truncate font-mono font-medium">{data.name}</span>}
-        {(data.takes ?? []).length > 0 && <span className="shrink-0 rounded border border-line px-1 text-[9px] uppercase text-dim" title={`not chat: it takes requests on ${data.takes!.join(", ")}`}>not chat</span>}
+        {(data.takes ?? []).length > 0 && <span className="shrink-0 rounded border border-line px-1 text-[9px] text-dim" title={`not chat: it takes requests on ${data.takes!.join(", ")}`}>not chat</span>}
         <span className={cx("ml-auto shrink-0 text-[10px]", data.orphan ? "text-warn" : "text-dim")}>{data.off ? "switched off" : data.orphan ? "nothing reaches this yet" : data.sticky ? "a conversation stays where it starts" : "top to bottom, first match wins"}</span>
         {data.editable && <button type="button" aria-label={`edit rule ${data.name}`} title="edit this rule" className={cx(BIN, "hover:!text-fg")} onClick={() => openRule(data.name)}><Pencil size={13} /></button>}
         {data.editable && <button type="button" aria-label={`delete rule ${data.name}`} title="delete this rule" className={BIN} onClick={(e) => { e.stopPropagation(); remove({ kind: "flow", id: data.name }); }}><Trash2 size={13} /></button>}
@@ -517,7 +517,7 @@ export const FastestNode = memo(function FastestNode({ id, data }: NodeProps<Nod
     <div className={cx("w-[220px] rounded-xl border bg-panel shadow-sm", data.on ? "border-accent" : "border-ok/60")}>
       <div className="relative border-b border-line px-3 py-1.5">
         <Handle type="target" position={Position.Left} className={cx(PORT, data.on ? "!bg-accent" : HUE.fastest!.dot)} style={{ left: -6, top: 14 }} />
-        <div className="text-[10px] uppercase tracking-wide text-ok">fastest of</div>
+        <div className="text-[10px] first-letter:uppercase text-ok">fastest of</div>
         <div className="text-[10px] text-dim">whichever would start it soonest</div>
       </div>
       {data.ends.map((e, k) => (
@@ -552,8 +552,8 @@ export const OrderNode = memo(function OrderNode({ id, data }: NodeProps<Node<Or
       <div className="relative border-b border-line px-3 py-1.5">
         <Handle type="target" position={Position.Left} className={cx(PORT, "target", data.on ? "!bg-accent" : HUE.fastest!.dot)} style={{ left: -6, top: 14 }} />
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-ok">in order</span>
-          {(data.takes ?? []).length > 0 && <span className="shrink-0 rounded border border-line px-1 text-[9px] uppercase text-dim" title={`not chat: it takes requests on ${data.takes!.join(", ")}`}>not chat</span>}
+          <span className="text-[10px] first-letter:uppercase text-ok">in order</span>
+          {(data.takes ?? []).length > 0 && <span className="shrink-0 rounded border border-line px-1 text-[9px] text-dim" title={`not chat: it takes requests on ${data.takes!.join(", ")}`}>not chat</span>}
           {data.editable && <button type="button" aria-label={`delete order ${data.flow}`} title="delete this order" className={cx(BIN, "ml-auto h-5 w-5")} onClick={(e) => { e.stopPropagation(); remove({ kind: "flow", id: data.flow }); }}><Trash2 size={12} /></button>}
         </div>
         <div className={cx("text-[10px]", data.unused ? "text-warn" : "text-dim")}>{data.unused ? "no line sends here yet: drag a line's dot here" : "the next one when one fails"}</div>
@@ -592,7 +592,7 @@ export const RefuseNode = memo(function RefuseNode({ data }: NodeProps<Node<Refu
   return (
     <div className={cx("w-[220px] rounded-xl border bg-panel px-3 py-2 shadow-sm", data.on ? "border-bad ring-2 ring-bad/25" : "border-bad/50")}>
       <Handle type="target" position={Position.Left} className={cx(PORT, "!bg-bad")} style={{ left: -6 }} />
-      <div className="text-[10px] uppercase tracking-wide text-bad">refuse the request</div>
+      <div className="text-[10px] first-letter:uppercase text-bad">refuse the request</div>
       <div className="mt-0.5 text-[10px] text-dim">and tell the caller:</div>
       {data.editable
         ? <input aria-label="what the caller is told" className={cx(FIELD, "mt-1 w-full")} value={data.why}
@@ -626,7 +626,7 @@ export const HubNode = memo(function HubNode({ data }: NodeProps<Node<Hub>>) {
         <div className="mt-0.5 truncate text-[11px] text-dim">{data.sub}</div>
         <EveryLine />
       </div>
-      {data.rows.length > 0 && <div className="px-3 pt-1.5 text-[10px] uppercase tracking-wide text-dim" title="the names callers may ask for">types</div>}
+      {data.rows.length > 0 && <div className="px-3 pt-1.5 text-[10px] first-letter:uppercase text-dim" title="the names callers may ask for">types</div>}
       {data.rows.map((r) => (
         <div key={r.id} className={cx("nodrag nopan group relative flex h-[22px] items-center px-3 text-[11px] hover:bg-muted", r.on && "bg-accent/15", r.fixed && "text-dim", over === r.id && "border-t-2 border-accent")}
              title={r.fixed ?? `drag the dot to say where requests for ${r.id} go; drag the name to move it up or down the list`}
@@ -732,9 +732,9 @@ export const DestNode = memo(function DestNode({ data }: NodeProps<Node<Dest>>) 
       <Handle type="target" position={Position.Left} className={cx(PORT, data.on ? "!bg-accent" : hue(data.cloud ? "cloud" : data.kind).dot, "!opacity-100")} style={{ left: -6 }} />
       <div className="flex items-center gap-1.5">
         <span className="min-w-0 flex-1 truncate font-mono text-[12px] font-medium">{data.title}</span>
-        {data.cloud && <span title={HUE.cloud!.says} className="inline-flex shrink-0 items-center gap-0.5 rounded border border-cloud/50 px-1 text-[9px] uppercase text-cloud"><Cloud size={9} />cloud</span>}
+        {data.cloud && <span title={HUE.cloud!.says} className="inline-flex shrink-0 items-center gap-0.5 rounded border border-cloud/50 px-1 text-[9px] text-cloud"><Cloud size={9} />cloud</span>}
         {(data.hardware ?? []).map((h) => (
-          <span key={h.name} title={`runs on ${h.name}`} className={cx("inline-flex shrink-0 items-center gap-0.5 rounded border px-1 text-[9px] uppercase", h.cpu ? "border-line text-dim" : "border-ok/50 text-ok")}>
+          <span key={h.name} title={`runs on ${h.name}`} className={cx("inline-flex shrink-0 items-center gap-0.5 rounded border px-1 text-[9px] ", h.cpu ? "border-line text-dim" : "border-ok/50 text-ok")}>
             {h.cpu ? <Cpu size={9} /> : <CircuitBoard size={9} />}{h.name}
           </span>
         ))}
@@ -743,7 +743,7 @@ export const DestNode = memo(function DestNode({ data }: NodeProps<Node<Dest>>) 
       {(data.adaptLines ?? []).map((l) => (
         // One dot per line that names an adapter: where the block's input is drawn from.
         <div key={`${l.flow}:${l.step}`} className="relative mt-0.5 flex h-4 items-center gap-1 border-t border-line/60 pt-0.5 text-[9px] text-dim">
-          <span className="shrink-0 rounded border border-line px-1 uppercase">{l.label}</span>
+          <span className="shrink-0 rounded border border-line px-1 ">{l.label}</span>
           <span className="min-w-0 flex-1 truncate" title={`${l.flow} line ${l.step + 1} hands this plugin's request to an adapter`}>to an adapter</span>
           <Handle type="source" id={`to:${l.flow}:${l.step}`} position={Position.Right} className={cx(PORT, l.on ? "!bg-accent" : "!bg-adapt", "!opacity-100")} style={{ right: -6, top: "50%" }} />
         </div>
@@ -751,7 +751,7 @@ export const DestNode = memo(function DestNode({ data }: NodeProps<Node<Dest>>) 
       {(data.adaptIn ?? []).map((l) => (
         // Where an adapter's translated request arrives: this plugin answers the line.
         <div key={`in:${l.flow}:${l.step}`} className="relative mt-0.5 flex h-4 items-center gap-1 border-t border-line/60 pt-0.5 text-[9px] text-dim">
-          <span className="shrink-0 rounded border border-line px-1 uppercase">{l.label}</span>
+          <span className="shrink-0 rounded border border-line px-1 ">{l.label}</span>
           <span className="min-w-0 flex-1 truncate" title={`${l.flow} line ${l.step + 1} reaches this plugin through an adapter`}>from the adapter</span>
           <Handle type="target" id={`from:${l.flow}:${l.step}`} position={Position.Right} className={cx(PORT, l.on ? "!bg-accent" : "!bg-dim")} style={{ right: -6, top: "50%" }} />
         </div>
@@ -759,14 +759,14 @@ export const DestNode = memo(function DestNode({ data }: NodeProps<Node<Dest>>) 
       {data.fallbackAdapt !== undefined && (
         // Its fallback runs through an adapter: the chain leaves from this dot.
         <div className="relative mt-0.5 flex h-4 items-center gap-1 border-t border-line/60 pt-0.5 text-[9px] text-dim" title={`when this plugin cannot answer, ${data.fallbackAdapt.adapt} carries the request to its fallback`}>
-          <span className="shrink-0 rounded border border-line px-1 uppercase">fallback</span>
+          <span className="shrink-0 rounded border border-line px-1 ">fallback</span>
           <span className="min-w-0 flex-1 truncate">through an adapter</span>
           <Handle type="source" id="fallback" position={Position.Right} className={cx(PORT, "!bg-adapt", "!opacity-100")} style={{ right: -6, top: "50%" }} />
         </div>
       )}
       {data.adaptAny === true && (
         <div className="relative mt-0.5 flex h-4 items-center gap-1 border-t border-line/60 pt-0.5 text-[9px] text-dim" title="give this plugin a fallback that is reached through an adapter">
-          <span className="shrink-0 rounded border border-dashed border-line px-1 uppercase">adapt</span>
+          <span className="shrink-0 rounded border border-dashed border-line px-1 ">adapt</span>
           <span className="min-w-0 flex-1 truncate">to a fallback</span>
           <Handle type="source" id="adapt" position={Position.Right} className={cx(PORT, "!bg-adapt", "!opacity-100")} style={{ right: -6, top: "50%" }} />
         </div>
@@ -792,7 +792,7 @@ export const ActionNode = memo(function ActionNode({ data }: NodeProps<Node<Acti
       <Handle type="target" position={Position.Left} className={cx(PORT, data.on ? "!bg-accent" : HUE.action!.dot, "!opacity-100")} style={{ left: -6 }} />
       <div className="flex items-center gap-1.5">
         <Zap size={12} className="shrink-0 text-warn" />
-        <span className="text-[10px] uppercase tracking-wide text-warn">action</span>
+        <span className="text-[10px] first-letter:uppercase text-warn">action</span>
         {data.editable ? <Renamed name={data.name} label={`name of action ${data.name}`} className="text-[12px]" onRename={(to) => rename({ kind: "action", id: data.name }, to)} /> : <span className="truncate font-mono text-[12px] font-medium">{data.name}</span>}
         {data.editable && <button type="button" aria-label={`delete action ${data.name}`} title="delete this action" className={cx(BIN, "ml-auto h-5 w-5")} onClick={(e) => { e.stopPropagation(); remove({ kind: "action", id: data.name }); }}><Trash2 size={12} /></button>}
       </div>
@@ -901,9 +901,9 @@ export const AdapterNode = memo(function AdapterNode({ data }: NodeProps<Node<Ad
       <Handle type="target" position={Position.Left} className={cx(PORT, dot)} style={{ left: -7, top: ADAPTER_IN_Y }} />
       <div className="flex items-center gap-1.5 border-b border-line px-2.5" style={{ height: ADAPTER.head }}>
         <ArrowRightLeft size={12} className={cx("shrink-0", failed ? "text-bad" : lit ? "text-accent" : "text-adapt")} />
-        <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-adapt">adapter</span>
+        <span className="shrink-0 text-[10px] font-medium first-letter:uppercase text-adapt">adapter</span>
         <span className="min-w-0 truncate font-mono text-[12px] font-medium" title={data.use}>{data.name}</span>
-        {data.timeoutMs !== undefined && <span className="shrink-0 rounded border border-line px-1 text-[9px] uppercase text-dim" title="each side's deadline">{data.timeoutMs} ms</span>}
+        {data.timeoutMs !== undefined && <span className="shrink-0 rounded border border-line px-1 text-[9px] text-dim" title="each side's deadline">{data.timeoutMs} ms</span>}
         {data.state !== undefined && data.state !== "running" && (
           <span className="shrink-0 rounded border border-bad px-1 text-[9px] font-medium text-bad" title={data.error ?? undefined}>{data.state === "off" ? "off" : "did not start"}</span>
         )}
@@ -922,7 +922,7 @@ export const AdapterNode = memo(function AdapterNode({ data }: NodeProps<Node<Ad
       {areas.map(({ side, label, text: body, says }) => (
         <div key={side} className="px-2.5" style={{ paddingTop: ADAPTER.pad }}>
           <div className="flex items-center gap-1.5 text-[9px] text-dim" style={{ height: ADAPTER.label }} title={says}>
-            <span className="shrink-0 rounded border border-line px-1 uppercase leading-[12px]">{label}</span>
+            <span className="shrink-0 rounded border border-line px-1 leading-[12px]">{label}</span>
             <span className="truncate font-mono">{side}()</span>
             <span className="ml-auto shrink-0">{side === "request" ? "→ the plugin" : "→ the caller"}</span>
           </div>

@@ -157,7 +157,7 @@ function Message({ m, faster }: { m: Msg; faster: boolean }) {
       {m.busy && !m.text && !m.reasoning && <div className="text-dim">…</div>}
       {!m.busy && !m.error && !m.text && !m.facts && <div className="text-dim">(no text)</div>}
       {(m.facts || faster) && (
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-dim">
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-dim">
           {faster && <Pill tone="ok">faster</Pill>}
           {m.facts && <span>{m.facts}</span>}
           {m.id && <a className="underline hover:text-fg" href={`#requests/${encodeURIComponent(m.id)}`}>trace</a>}
@@ -243,12 +243,12 @@ export function Playground() {
                  onChange={(e) => usePlay.setState({ temperature: e.target.value })} />
         </label>
         <Button disabled={busy} onClick={() => usePlay.setState((s) => ({ panes: s.panes.map((p) => ({ ...p, msgs: [] })) }))}>Clear</Button>
-        <span className="text-[11px] text-dim">Prompts and replies stay in this browser tab; the node does not store them.</span>
+        <span className="text-[12px] text-dim">Prompts and replies stay in this browser tab; the node does not store them.</span>
       </div>
       {showSystem && (
         <textarea aria-label="system prompt" rows={3} value={system} placeholder="a system prompt sent first to every pane"
                   onChange={(e) => usePlay.setState({ system: e.target.value })}
-                  className="rounded-lg border border-line bg-bg p-2 text-[13px] focus:border-accent focus:outline-none" />
+                  className="rounded-lg border border-line bg-bg p-2 text-[14px] focus:border-accent focus:outline-none" />
       )}
       <div className={cx("grid min-h-0 flex-1 gap-3 overflow-auto", compare && "lg:grid-cols-2")}>
         <PaneView i={0} types={types} models={models} faster={fast === 0} />
@@ -258,7 +258,7 @@ export function Playground() {
         <textarea aria-label="message" rows={2} value={draft} placeholder={names.length ? "Message — Enter sends, Shift+Enter is a new line" : "This node serves nothing to chat with."}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }}
-                  className="min-w-0 flex-1 resize-y rounded-lg border border-line bg-bg p-2 text-[13px] focus:border-accent focus:outline-none" />
+                  className="min-w-0 flex-1 resize-y rounded-lg border border-line bg-bg p-2 text-[14px] focus:border-accent focus:outline-none" />
         {busy
           ? <Button onClick={() => stop.abort()}><Square size={12} />stop</Button>
           : <Button tone="primary" disabled={draft.trim() === "" || names.length === 0} onClick={go}>send</Button>}

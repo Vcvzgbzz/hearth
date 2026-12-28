@@ -114,7 +114,7 @@ export function Logs() {
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5">
         <div className="mr-auto">
           <div className="font-medium">Logs</div>
-          <div className="text-[11px] text-dim">
+          <div className="text-[12px] text-dim">
             The most recent lines, newest first.{persisted ? "" : " Kept in memory only: set historyFile to keep them across restarts."}
           </div>
         </div>
@@ -132,7 +132,7 @@ export function Logs() {
           {models.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
         <label className="flex items-center gap-1.5 text-[12px] text-dim">
-          <input type="checkbox" className="accent-accent" checked={requests} onChange={(e) => setRequests(e.target.checked)} />requests
+          <input type="checkbox" className="accent-primary" checked={requests} onChange={(e) => setRequests(e.target.checked)} />requests
         </label>
         <Button onClick={() => void downloadReport()}><Download size={13} />bug report</Button>
       </div>
@@ -148,13 +148,13 @@ export function Logs() {
                         className={cx("flex w-full items-start gap-3 px-4 py-1.5 text-left hover:bg-muted/40", e.msg === "request" && typeof e.fields.id === "string" && "pr-14")}>
                   <ChevronRight size={12} className={cx("mt-1 shrink-0 text-dim transition-transform", open === i && "rotate-90")} />
                   <span className="tabular w-32 shrink-0 text-[12px] text-dim">{when(e.t)}</span>
-                  <span className={cx("min-w-0 flex-1 text-[13px]", e.level === "error" && "text-bad")}>
+                  <span className={cx("min-w-0 flex-1 text-[14px]", e.level === "error" && "text-bad")}>
                     {failed(e) && e.level === "info" ? <span className="mr-2"><Pill tone="warn">failed</Pill></span>
                       : e.level !== "info" && <span className="mr-2"><Pill tone={TONE[e.level]}>{e.level}</Pill></span>}{text}
                   </span>
                 </button>
                 {open === i && (
-                  <pre className={cx(mono, "mx-4 mb-2 ml-[10.5rem] overflow-auto rounded-md bg-muted/50 p-2 text-[11px] leading-4")}>
+                  <pre className={cx(mono, "mx-4 mb-2 ml-[10.5rem] overflow-auto rounded-md bg-muted/50 p-2 text-[12px] leading-4")}>
                     {JSON.stringify({ msg: e.msg, ...e.fields }, null, 2)}
                   </pre>
                 )}

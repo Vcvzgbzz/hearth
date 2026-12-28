@@ -120,7 +120,7 @@ const tagOf = (f: Field): string =>
 function Hint({ f, quiet = false }: { f: Field; quiet?: boolean }) {
   const d = "def" in f ? f.def : undefined;
   const def = d === undefined ? null : f.type === "ms" && typeof d === "number" ? `${d} (${humanMs(d)})` : String(d);
-  return <div className={cx("mt-1 text-[11px] leading-4 text-dim", quiet && "hint hidden")}>{f.desc}{def !== null && <> Default <span className={mono}>{def}</span>.</>}</div>;
+  return <div className={cx("mt-1 text-[12px] leading-4 text-dim", quiet && "hint hidden")}>{f.desc}{def !== null && <> Default <span className={mono}>{def}</span>.</>}</div>;
 }
 
 /** A free list as chips: type and press Enter or comma to add; Backspace on an empty box removes the last. */
@@ -266,8 +266,8 @@ export function Value({ name, v, path, onChange, err, compact }: {
   return (
     <div className="min-w-0">
       <Scalar id={fid(path)} name={name} f={f} v={v} onChange={onChange} bad={bad} menu={compact} />
-      {bad && <div className="mt-1 text-[11px] text-bad">{err!.message}</div>}
-      {!bad && secretHint(name, v) && <div className="mt-1 text-[11px] text-warn">{secretHint(name, v)}</div>}
+      {bad && <div className="mt-1 text-[12px] text-bad">{err!.message}</div>}
+      {!bad && secretHint(name, v) && <div className="mt-1 text-[12px] text-warn">{secretHint(name, v)}</div>}
       {/* Always shown beside the map: one that comes and goes moves what is under the pointer. */}
       {f && <Hint f={f} quiet={!compact} />}
     </div>
@@ -299,7 +299,7 @@ function Entry({ label, title, bad, onRemove, onRename, children }: {
         <input aria-label={`rename ${label}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={rename}
                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setName(label); setWhy(null); } }}
                className={cx(mono, "min-w-0 max-w-xs flex-1 rounded-md border border-transparent bg-transparent px-1 py-0.5 font-medium hover:border-line focus:border-accent focus:outline-none")} />
-        {why && <span className="text-[11px] text-bad">{why}</span>}
+        {why && <span className="text-[12px] text-bad">{why}</span>}
       </span>
     );
   }
@@ -450,7 +450,7 @@ function AddSetting({ scope, have, onAdd, onFind, compact }: {
     if (compact) {
       return (
         <button type="button" onClick={() => { setOpen(true); setHl(0); }}
-                className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
+                className="inline-flex items-center gap-1 text-[12px] text-dim hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
           <Plus size={11} />setting
         </button>
       );
@@ -480,14 +480,14 @@ function AddSetting({ scope, have, onAdd, onFind, compact }: {
               onMouseDown={(e) => { e.preventDefault(); pick(o); }} onMouseEnter={() => setHl(i)}
               className={cx("cursor-pointer px-3 py-1.5", i === hl && "bg-muted")}>
             <div className="flex items-center gap-2">
-              <span className={mono}>{o.key}</span><span className="rounded bg-line/70 px-1 text-[10px] text-dim">{tagOf(o.f)}</span>
-              {o.set && <span className="ml-auto text-[10px] text-dim">set — go to it</span>}
+              <span className={mono}>{o.key}</span><span className="rounded bg-line/70 px-1 text-[12px] text-dim">{tagOf(o.f)}</span>
+              {o.set && <span className="ml-auto text-[12px] text-dim">set — go to it</span>}
             </div>
-            <div className="text-[11px] leading-4 text-dim">{o.f.desc}</div>
+            <div className="text-[12px] leading-4 text-dim">{o.f.desc}</div>
           </li>
         ))}
         {list.length === 0 && <li className="px-3 py-2 text-dim">no setting matches “{q}”</li>}
-        <li className="mt-1 border-t border-line px-3 pt-1.5 text-[11px] text-dim">anything else: the hearth.yaml tab</li>
+        <li className="mt-1 border-t border-line px-3 pt-1.5 text-[12px] text-dim">anything else: the hearth.yaml tab</li>
       </ul>
     </div>
   );
@@ -517,7 +517,7 @@ function AddPair({ path, have, onAdd }: { path: Path; have: Record<string, unkno
       <input aria-label={`its ${hint[1]}`} value={x} onChange={(e) => setX(e.target.value)} placeholder={hint[1]}
              className={cx(INPUT, mono, "w-56 border-dashed border-line")} />
       <Button disabled={!k.trim() || dup} onClick={add}><Plus size={12} />add</Button>
-      {dup && <span className="text-[11px] text-bad">{k.trim()} is already set</span>}
+      {dup && <span className="text-[12px] text-bad">{k.trim()} is already set</span>}
     </div>
   );
 }
@@ -586,7 +586,7 @@ export function NewDialog({ spec, taken, note, onClose, onCreate }: {
             );
           })}
           {problem && <div className="text-[12px] text-bad">{problem}</div>}
-          <div className="text-[11px] text-dim">{note ?? "Everything else is under “add setting” once it exists."} Nothing is written until you review it.</div>
+          <div className="text-[12px] text-dim">{note ?? "Everything else is under “add setting” once it exists."} Nothing is written until you review it.</div>
         </div>
         <div className="flex justify-end gap-2 border-t border-line px-4 py-3">
           <Button onClick={onClose}>cancel</Button>
@@ -758,13 +758,13 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
                 {s.label}{s.key in drafts && <span className="ml-auto size-1.5 rounded-full bg-accent" />}
               </button>
             ))}
-            <div className="mt-auto truncate px-3 pt-3 text-[11px] text-dim max-md:hidden" title={status.path}>{status.path}</div>
+            <div className="mt-auto truncate px-3 pt-3 text-[12px] text-dim max-md:hidden" title={status.path}>{status.path}</div>
           </nav>
           <Card className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:min-h-[60vh]">
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
               <div>
                 <div className="font-medium">{sec?.label ?? "hearth.yaml"}</div>
-                <div className="text-[11px] text-dim">{sec?.hint ?? "The whole file, comments and all. ⌘S reviews and saves."}</div>
+                <div className="text-[12px] text-dim">{sec?.hint ?? "The whole file, comments and all. ⌘S reviews and saves."}</div>
               </div>
               <div className="ml-auto flex gap-2">
                 {versions}
