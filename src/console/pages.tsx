@@ -470,7 +470,7 @@ function CallsPanel({ calls }: { calls: Call[] }) {
 
 /**
  * Finished requests per model over the last ten minutes or the last day: how many, how long they
- * waited and ran. It is a tab of the Scheduler page, inside that page's card.
+ * waited and ran. It is a view of the Scheduler page.
  */
 export function History() {
   const [range, setRange] = useState<"10m" | "24h">("10m");
@@ -484,7 +484,7 @@ export function History() {
   const longest = Math.max(1, ...rows.map(([, cs]) => pct(cs.map((c) => c.waitedMs + c.ms), 95)));
   return (
     <div>
-      <div className="flex items-center gap-3 border-b border-line px-4 py-2">
+      <div className="flex items-center gap-3 border-b border-line px-5 py-2">
         <div className="mr-auto text-[12px] text-dim">Recent requests per model. The bar is p95 time: waiting, then running.</div>
         <div role="group" aria-label="range" className="flex rounded-lg border border-line p-0.5 text-[12px]">
           {(["10m", "24h"] as const).map((r) => (
@@ -498,8 +498,8 @@ export function History() {
       {range === "24h" && day && <DayChart day={day} />}
       <div className="overflow-x-auto">
       <table className="w-full text-left">
-        <thead className="border-b border-line text-[12px] text-dim">
-          <tr>{["model", "requests", "failed", "wait p50", "run p50", "run p95", ""].map((h) => <th key={h} className="whitespace-nowrap px-4 py-2 font-medium">{h}</th>)}</tr>
+        <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
+          <tr>{["model", "requests", "failed", "wait p50", "run p50", "run p95", ""].map((h) => <th key={h} className="whitespace-nowrap px-5 py-2 font-medium">{h}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map(([m, cs]) => {
@@ -509,7 +509,7 @@ export function History() {
             return (
               <Fragment key={m}>
                 <tr className={cx("border-b border-line/60 last:border-0", open === m && "bg-muted/40")}>
-                  <td className={cx("px-4 py-2", mono)}>
+                  <td className={cx("px-5 py-2", mono)}>
                     <span className="flex items-center gap-1.5">
                       <button type="button" onClick={() => setOpen(open === m ? null : m)} aria-label={`the individual calls for ${m}`}
                               className="rounded p-0.5 text-dim hover:bg-line/70 hover:text-fg">
@@ -518,12 +518,12 @@ export function History() {
                       {m}
                     </span>
                   </td>
-                <td className="tabular px-4 py-2">{cs.length}</td>
-                <td className={cx("tabular px-4 py-2", failed ? "text-bad" : "text-dim")}>{failed}</td>
-                <td className="tabular px-4 py-2 text-dim">{secs(pct(cs.map((c) => c.waitedMs), 50))}</td>
-                <td className="tabular px-4 py-2">{secs(pct(cs.map((c) => c.ms), 50))}</td>
-                <td className="tabular px-4 py-2">{secs(run95)}</td>
-                <td className="w-1/4 px-4 py-2">
+                <td className="tabular px-5 py-2">{cs.length}</td>
+                <td className={cx("tabular px-5 py-2", failed ? "text-bad" : "text-dim")}>{failed}</td>
+                <td className="tabular px-5 py-2 text-dim">{secs(pct(cs.map((c) => c.waitedMs), 50))}</td>
+                <td className="tabular px-5 py-2">{secs(pct(cs.map((c) => c.ms), 50))}</td>
+                <td className="tabular px-5 py-2">{secs(run95)}</td>
+                <td className="w-1/4 px-5 py-2">
                   <div className="flex h-1.5 overflow-hidden rounded-full bg-line">
                     <span className="bg-warn" style={{ width: `${(wait95 / longest) * 100}%` }} />
                     <span className="bg-accent" style={{ width: `${(run95 / longest) * 100}%` }} />
@@ -532,7 +532,7 @@ export function History() {
                 </tr>
                 {open === m && (
                   <tr className="border-b border-line/60 bg-bg/70">
-                    <td colSpan={7} className="px-4 py-2.5">
+                    <td colSpan={7} className="px-5 py-2.5">
                       <CallsPanel calls={cs} />
                     </td>
                   </tr>
