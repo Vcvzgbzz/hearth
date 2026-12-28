@@ -461,7 +461,7 @@ export default function App() {
               {page === "lending" && <Lending />}
               {page === "keys" && <Keys />}
               {page === "usage" && <Usage />}
-              {page === "scheduler" && <div className="p-5"><Scheduler /></div>}
+              {page === "scheduler" && <Scheduler />}
               {/* What has been published, and the way back to it, wherever the file is edited. */}
               {page === "config" && <Config versions={<VersionsHere />} />}
             </div>

@@ -78,44 +78,46 @@ queue backed up.
   limits: dashed values are the key's, solid ones the model's own. What a key
   reaches is changed on the routing map. A limit on tokens shows only where tokens
   are counted, and one on jobs at once only for work that queues here.
-- **Scheduler**: every setting that changes which job runs next or how many run
-  at once, over one draft of `hearth.yaml`. The title row carries the order
-  settings as chips: `agePerSecond` with how long a lane takes to overtake the
-  closest one ahead of it, `warmBonus`, `maxPerLane` and `maxPerCaller` (`off` at
-  0). Under it a strip that stays at the top while the page scrolls counts the
-  changes in the draft and says what they are, with **discard** and **review &
-  apply**; a refused write is said there too.
-  The **lane board** is one row per lane, the lowest priority number at the top
-  and `warm`, hearth's own lane, last and dimmed. Each row names what sends work
+- **Scheduler**: what is running and waiting, and every setting that changes which
+  job runs next or how many run at once, over one draft of `hearth.yaml`. It has
+  three views, **Queue**, **Settings** and **History**. While the draft holds a
+  change, a strip that stays at the top says what it is, with **discard** and
+  **review & apply**; a refused write is said there too.
+  **Queue** is one row per lane, the lowest priority number at the top and
+  `warm`, hearth's own lane, last and dimmed. Each row names what sends work
   there (the defaults the parser makes it, and the models, keys and rules that
-  name it), draws the lane's slots, and says how many run against its ceiling and
-  why the rest wait. A ceiling counts on each backend apart, so a lane with jobs on
-  several backends draws one track per backend, each as many slots wide as that
-  backend runs; an idle lane draws the widest. Running jobs fill slots, waiting
-  ones are outlined chips under the track (dashed when their key holds them), and
-  a ceiling changed in the draft is a faint second line until it is applied. The
-  slots and jobs are the node's own, so the board is drawn even when the file
-  cannot be read, read-only, with the reason above it.
-  Clicking a lane, a chip or a row opens it in the **inspector** beside the board
-  (under it on a narrow screen), the only place a value is typed. A lane shows
+  name it) and says how many run against its ceiling and how many wait. A lane
+  with work draws its slots: a ceiling counts on each backend apart, so jobs on
+  several backends draw one track per backend, each as many slots wide as that
+  backend runs. Running jobs fill slots, waiting ones are outlined chips under
+  the track (dashed when their key holds them), and a ceiling changed in the
+  draft is a faint second line until it is applied. Under the slots are the
+  lane's jobs: running ones first, then the rest by how many jobs go ahead
+  of them on their own backend, each with who asked, why it waits and for how long. The slots and
+  jobs are the node's own, so they are drawn even when the file cannot be read,
+  read-only, with the reason above them.
+  Clicking a lane or a row opens it in the **inspector** beside the page (under
+  it on a narrow screen), the only place a value is typed. A lane shows
   where it stands in line, its priority, ceiling and max wait (a cleared ceiling
-  or max wait is no limit; priority may be negative), what sends work to it, its
-  jobs, and either why it cannot be removed or the button that removes it. A lane
+  or max wait is no limit; priority may be negative), what sends work to it, and
+  either why it cannot be removed or the button that removes it. A lane
   is removed only when nothing names it and nothing is waiting in it; `+ lane`
   adds one last in the file.
-  Under the board, one tab at a time: **Jobs**, the queue with why each job
-  waits; **Models**, every id in `models:` behind a filter box, with its ceiling,
+  **Settings** starts with who goes first: `agePerSecond`, with how long a lane
+  takes to overtake the closest one ahead of it, `warmBonus`, `maxPerLane` and
+  `maxPerCaller` (`any` at 0). Under those, one tab at a time:
+  **Models**, every id in `models:` behind a filter box, with its ceiling,
   lane, the head start a running turn gets and the token pool its turns share;
   **Callers**, the keys, the peers and the lending default, with the lane their
   work queues in and the jobs at once they may have (an unlabelled key is
   read-only, and a caller's own limit on one model links to Keys or Lending);
   **Backends**, the jobs each backend runs at once and the idle time of the lanes
   it holds, both marked `restart` in the inspector, with what a backend runs on
-  edited on Config; **Lane pins**, every model, route, rule step, hold and key
+  edited on Config; and **Lane pins**, every model, route, rule step, hold and key
   that names a lane, and the three lanes the parser works out for work that names
-  none; and **History**, finished requests per model with how long each waited
-  and ran, over the last ten minutes or the last day. Each tab shows its count,
-  and a dot while the draft holds an edit of its. Nothing is written until the
+  none. Each tab shows its count, and a dot while the draft holds an edit of its.
+  **History** is finished requests per model with how long each waited
+  and ran, over the last ten minutes or the last day. Nothing is written until the
   review says what the file becomes and whether the change applies at once or at
   the next restart. It is the page the former Queue page held, so an old `#queue`
   address opens it.

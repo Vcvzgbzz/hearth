@@ -59,8 +59,8 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left">
-        <thead className="border-b border-line text-[12px] text-dim">
-          <tr>{head.map((h) => <th key={h} className="whitespace-nowrap px-4 py-2 font-medium">{h}</th>)}</tr>
+        <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
+          <tr>{head.map((h) => <th key={h} className="whitespace-nowrap px-5 py-2 font-medium">{h}</th>)}</tr>
         </thead>
         <tbody>{children}</tbody>
       </table>
@@ -68,7 +68,7 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
   );
 }
 
-const TD = "whitespace-nowrap px-4 py-1.5";
+const TD = "whitespace-nowrap px-5 py-1.5";
 
 /**
  * One row of a tab. Its first cell is the button a keyboard reaches; a click anywhere on the row opens
@@ -91,39 +91,10 @@ const unset = (text: string): ReactNode => <span className="text-dim">{text}</sp
 /* -------------------------------------------------------------------- jobs */
 
 /** A job's state and, when it is waiting, its place in line. */
-const stateOf = (j: Job): ReactNode => (j.state === "running" ? <Pill tone="accent" pulse>running</Pill> : <Pill tone="dim">#{j.position + 1} queued</Pill>);
-
-/** Running first, then waiting, each oldest first. */
-export const jobOrder = (jobs: Job[]): Job[] => [...jobs].sort((a, b) => (a.state === b.state ? a.since - b.since : a.state === "running" ? -1 : 1));
+const stateOf = (j: Job): ReactNode => (j.state === "running" ? <Pill tone="accent" pulse>running</Pill> : <Pill tone="dim">queued, {j.position} ahead</Pill>);
 
 /** Where a job runs: a backend here, or the peer that took it. */
-const whereOf = (j: Job): string => (j.offbox ? `${j.peer} (peer)` : j.backend ?? "—");
-
-export function JobsTab({ sel, pick }: { sel: Sel | null; pick: Pick }) {
-  const jobs = useStore((s) => s.data!.q.jobs);
-  useTick();
-  const rows = jobOrder(jobs);
-  return (
-    <>
-      <Table head={["model", "state", "lane", "caller", "where", "waiting on", "time"]}>
-        {rows.map((j) => {
-          const why = waitingOn(j, jobs);
-          return (
-            <PickRow key={j.id} on={same(sel, "job", j.id)} edited={false} name={<span className={mono}>{j.model}</span>} onPick={() => pick({ kind: "job", id: j.id })}>
-              <td className={TD}>{stateOf(j)}</td>
-              <td className={TD}>{j.lane}</td>
-              <td className={cx(TD, "text-dim")}>{j.caller}</td>
-              <td className={cx(TD, "text-dim")}>{whereOf(j)}</td>
-              <td className={cx(TD, why === null ? "text-dim" : "text-warn")}>{why ?? "—"}</td>
-              <td className={cx(TD, "tabular text-dim")}>{ago(j.since)}</td>
-            </PickRow>
-          );
-        })}
-      </Table>
-      {rows.length === 0 && <Empty>Nothing queued or running.</Empty>}
-    </>
-  );
-}
+export const whereOf = (j: Job): string => (j.offbox ? `${j.peer} (peer)` : j.backend ?? "—");
 
 export function JobInspector({ id, pick }: { id: string; pick: Pick }) {
   const jobs = useStore((s) => s.data!.q.jobs);
