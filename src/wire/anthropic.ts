@@ -174,6 +174,21 @@ export function toAnthropic(body: Doc, cache: boolean, ttl: CacheTtl = "5m"): Do
   };
 }
 
+/**
+ * A request written for the Messages API, marked for the prompt cache where `toAnthropic` marks one.
+ * A request that carries a mark of its own is left as it is: its caller has chosen what to cache.
+ */
+export function cachedRequest(body: Doc, ttl: CacheTtl = "5m"): Doc {
+  const parts = (content: unknown): Doc[] => (typeof content === "string" ? (content === "" ? [] : [{ type: "text", text: content }]) : list(content).filter(isObj));
+  const turns = list(body.messages).filter(isObj);
+  const own = (items: Doc[]): boolean => items.some((b) => "cache_control" in b);
+  if ("cache_control" in body || own(parts(body.system)) || own(list(body.tools).filter(isObj)) || turns.some((m) => own(parts(m.content)))) return body;
+  const system = marked(parts(body.system), ttl);
+  const tools = marked(list(body.tools).filter(isObj), ttl);
+  const messages = turns.map((m, i) => (i < turns.length - 2 || parts(m.content).length === 0 ? m : { ...m, content: marked(parts(m.content), ttl) }));
+  return { ...body, messages, ...(system.length > 0 ? { system } : {}), ...(tools.length > 0 ? { tools } : {}) };
+}
+
 /** The API's version of a request in which thinking that no longer fits what came before it is left out, not refused. */
 const BINDING_BETA = "thinking-binding-controls-2026-08-01";
 
@@ -291,16 +306,25 @@ function errorBody(raw: string): Doc {
   return { error: { message: raw.slice(0, 500), type: "server_error" } };
 }
 
+/** A caller that reads the Messages API itself, given the backend's answer as it came beside the chat completion written for this node's own count. */
+export interface OwnAnswer {
+  /** An answer or a refusal that came whole. */
+  whole(status: number, raw: string): void;
+  /** The next bytes of a stream. */
+  part(chunk: Buffer): void;
+}
+
 /**
  * Relays a Messages answer as a chat completion's; returns the status. `usage` is whether the caller
- * asked for a stream's usage event; `meter` is given it either way.
+ * asked for a stream's usage event; `meter` is given it either way. `own` is given the answer as it came.
  */
-export async function relayAnthropic(up: UpstreamResponse, res: ServerResponse, o: { model: string; usage: boolean; meter?: Meter }): Promise<number> {
+export async function relayAnthropic(up: UpstreamResponse, res: ServerResponse, o: { model: string; usage: boolean; meter?: Meter; own?: OwnAnswer }): Promise<number> {
   // A stream opened early to report queue position already has its headers; failures then go in-band.
   const early = res.headersSent;
   const type = String(up.headers["content-type"] ?? "");
   if (up.status >= 400 || !type.includes("text/event-stream")) {
     const raw = await up.text();
+    if (!early) o.own?.whole(up.status, raw);
     if (up.status >= 400) {
       if (early) res.end(streamErrorFrame(up.status, String((errorBody(raw).error as Doc).message)));
       else res.writeHead(up.status, { "Content-Type": "application/json" }).end(JSON.stringify(errorBody(raw)));
@@ -333,6 +357,7 @@ export async function relayAnthropic(up: UpstreamResponse, res: ServerResponse, 
     }
   };
   for await (const c of up.body) {
+    o.own?.part(c as Buffer);
     held += decoder.write(c as Buffer);
     take();
     // Not an event stream at all: nothing in it will ever be an event.

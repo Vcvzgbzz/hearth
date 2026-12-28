@@ -17,7 +17,7 @@ Beyond `/v1/chat/completions` and `/v1/models`:
 | `/backends/probe` | local | `POST { url, key?, format? }` asks that server for its model list with that key and answers `{ ok, url, models }` or `{ ok: false, problem }`. Nothing is kept; the console uses it before a provider is added |
 | `/keys/update` | local | `POST { label, router?, lane?, expires?, limits?, model?: { id, limits } }` changes that entry and its `callers` line, and takes effect at once. `null` or 0 takes a value out; `default` as the router takes the line out. The key itself is never touched |
 | `/keys/mint`, `/keys/revoke`, `/keys/rotate` | local | `POST { label, models?, expires?, limits?, router? }` writes a new `apiKeys` entry and answers with its key, once; `POST { label }` removes the entry with that label and its `callers` line, or for rotate gives it a new key, answered once, and keeps the rest of it (its label, and so its router, scope, limits and usage). An entry that reads its key from `env:NAME` is not rotated here. All take effect at once |
-| `/v1/messages` | local | `POST` a Messages API request: it is served as a chat completion, routed and queued like one, and answered in Messages shapes, streaming included. Text, images, tools and tool results carry over; thinking blocks and cache marks are dropped, and a model's reasoning comes back as a `thinking` block. Errors come in the Messages error shape. See [Messages API clients](#messages-api-clients) |
+| `/v1/messages` | local | `POST` a Messages API request: it is served as a chat completion, routed and queued like one, and answered in Messages shapes, streaming included. Text, images, tools and tool results carry over; thinking blocks and cache marks are dropped, and a model's reasoning comes back as a `thinking` block. A backend with `format: anthropic` is asked as the caller asked and answers the caller itself. Errors come in the Messages error shape. See [Messages API clients](#messages-api-clients) |
 | `/v1/embeddings` | local | `POST` passes through to the backend that serves the model, like any other path. A key scoped with `models:` may use it for the names in its scope; any other name answers 403 |
 | `/v1/evict` | local | `POST { model }` drops a resident model off the backend that serves it. `409` while it is answering a request, when it is not resident, or when the backend can only clear everything and holds other models |
 | `/lending` | local | `GET`: every peer with the requests and tokens it ran here (`lent`) and this node ran there (`borrowed`), today and over the 31 days kept, the limits it is held to as `terms` with those of its own named in `own`, `closed`: why it is turned away right now, or `null`, and the same use `byModel`, as tokens `byDay`, and by day and model `byDayModel` |
@@ -72,6 +72,16 @@ model id is one this node offers, or a name a flow takes. Claude Code also asks
 for a smaller model for background work under its own name, so a flow that takes
 every other name (`inputs: ["*"]`) keeps those requests from a `404`.
 `/v1/messages/count_tokens` is not served.
+
+When the request lands on a backend with `format: anthropic`, nothing is
+rewritten: the backend reads the request as the client wrote it, thinking
+blocks, cache marks, an `anthropic-beta` header and fields this node does not
+know included, and the client reads the backend's own answer, a stream event
+for event. Only the model id changes, to the backend's name on the way out and
+back to the one asked for in the answer. The request is still routed, queued
+and counted like any other. It goes through the rewrite after all when the node
+itself changed what is asked: a model's `system` prompt or `params`, a
+backend's `drop`, or a plugin that edits the request.
 
 ## What `/healthz` actually checks
 
