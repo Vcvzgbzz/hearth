@@ -15,7 +15,7 @@ import { Button, Dialog, cx, mono } from "./ui.js";
 
 /** A field of the try-it form: a label over an input, the way the Config page draws one. */
 const FIELD = "h-7 w-full rounded-md border border-line bg-bg px-2 text-[12px] focus:border-accent focus:outline-none";
-const LABEL = "text-[10px] uppercase tracking-wide text-dim";
+const LABEL = "text-[10px] first-letter:uppercase text-dim";
 
 /** What a `try it` run answered: what the side returned, or the code's own complaint. */
 type Ran = { ok: true; value: unknown; ms?: number } | { ok: false; error: string; ms?: number };
@@ -37,7 +37,7 @@ const lastSaid = (last: AdapterView["last"]): string =>
 function Whole({ a }: { a: AdapterView }) {
   return (
     <div className="mt-2">
-      <div className="text-[10px] uppercase tracking-wide text-dim">the module</div>
+      <div className="text-[10px] first-letter:uppercase text-dim">the module</div>
       {a.note !== undefined && <div className="mt-0.5 text-[11px] text-warn">{a.note}</div>}
       <pre className="mt-1 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-bg p-3 font-mono text-[12.5px] leading-relaxed [scrollbar-width:thin]">{a.whole ? tint(a.whole) : "the file could not be read"}</pre>
     </div>
@@ -107,7 +107,7 @@ export function AdapterPanel({ name, at }: { name: string; at?: { flow: string; 
     <div className="min-h-0 flex-1 overflow-auto p-4">
       <div className="mb-1 flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] uppercase tracking-wide text-dim">adapter · a plugin a line names</div>
+          <div className="text-[11px] first-letter:uppercase text-dim">adapter · a plugin a line names</div>
           <div className="mt-0.5 truncate text-[11px] text-dim" title={a.use}>{a.use}</div>
         </div>
       </div>
@@ -115,8 +115,8 @@ export function AdapterPanel({ name, at }: { name: string; at?: { flow: string; 
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
         <span className="text-dim">each side held to <span className={mono}>{a.timeoutMs} ms</span></span>
         {a.state === "running"
-          ? <span className="rounded border border-ok/50 px-1 text-[10px] uppercase text-ok">running</span>
-          : <span className="rounded border border-bad/60 px-1 text-[10px] uppercase text-bad" title={a.error ?? undefined}>{a.state === "off" ? "off (--no-plugins)" : "did not start"}</span>}
+          ? <span className="rounded border border-ok/50 px-1 text-[10px] text-ok">running</span>
+          : <span className="rounded border border-bad/60 px-1 text-[10px] text-bad" title={a.error ?? undefined}>{a.state === "off" ? "off (--no-plugins)" : "did not start"}</span>}
         <span className={cx("ml-auto", a.last !== undefined && !a.last.ok ? "text-bad" : "text-dim")}>{lastSaid(a.last)}</span>
       </div>
       {a.state !== "running" && a.error !== null && (
@@ -130,7 +130,7 @@ export function AdapterPanel({ name, at }: { name: string; at?: { flow: string; 
       {split ? (
         <>
           <div className="mt-1">
-            <div className="flex items-center gap-1 text-[9px] uppercase tracking-wide text-dim">
+            <div className="flex items-center gap-1 text-[9px] first-letter:uppercase text-dim">
               <span className="shrink-0 rounded border border-mcp/60 px-1 text-mcp">in</span>
               <span className="truncate normal-case tracking-normal">request()</span>
               <span className="ml-auto shrink-0 text-[8px] normal-case tracking-normal">the request the plugin is sent</span>
@@ -138,7 +138,7 @@ export function AdapterPanel({ name, at }: { name: string; at?: { flow: string; 
             <pre className="mt-0.5 max-h-[45vh] min-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-bg p-3 font-mono text-[12.5px] leading-relaxed [scrollbar-width:thin]">{tint(tidy(a.request ?? ""))}</pre>
           </div>
           <div className="mt-1">
-            <div className="flex items-center gap-1 text-[9px] uppercase tracking-wide text-dim">
+            <div className="flex items-center gap-1 text-[9px] first-letter:uppercase text-dim">
               <span className="shrink-0 rounded border border-api/60 px-1 text-api">out</span>
               <span className="truncate normal-case tracking-normal">response()</span>
               <span className="ml-auto shrink-0 text-[8px] normal-case tracking-normal">the answer the caller gets</span>

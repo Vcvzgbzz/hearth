@@ -494,11 +494,13 @@ export function Routing() {
       onNodeContextMenu={(e, n) => { e.preventDefault(); if (editing) contextMenu(e, n.id); }}
     >
       <Background gap={20} size={1} color="var(--border)" />
+      {/* Beside the zoom buttons: the right side is where the models and plugins stand. */}
       <MiniMap
+        position="bottom-left"
         pannable zoomable
         maskColor={dark ? "rgba(0,0,0,0.6)" : "rgba(90,100,120,0.25)"}
         nodeColor={(n) => MINI[n.type ?? ""] ?? ((n.data as { kind?: string }).kind === "peer" ? "var(--peer)" : "var(--ok)")}
-        style={{ width: 160, height: 110, background: "var(--panel)", border: "1px solid var(--border)", borderRadius: 8 }}
+        style={{ width: 160, height: 110, background: "var(--panel)", border: "1px solid var(--border)", borderRadius: 8, marginLeft: 52 }}
       />
       <Controls showInteractive={false} position="bottom-left" />
     </ReactFlow>

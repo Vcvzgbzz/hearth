@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 
-import { boardOrder, boardSlots, changeWords, knobOps, laneCeilings, lanePosition, laneStatus, laneTags, laneTracks, orderChip, pinsOf, seeded, setAt, slotSummary, type Doc } from "../src/console/knobs.js";
+import { boardOrder, boardSlots, changeWords, knobOps, laneCeilings, laneLine, lanePosition, laneStatus, laneTags, laneTracks, orderLine, pinsOf, seeded, setAt, slotSummary, type Doc } from "../src/console/knobs.js";
 import type { Job, SchedulerView } from "../src/observe/uidata.js";
 
 const job = (id: string, lane: string, state: Job["state"], extra: Partial<Job> = {}): Job =>
@@ -63,13 +63,23 @@ const view: SchedulerView = {
   const full = [job("1", "batch", "running"), job("2", "batch", "queued", { why: "lane", position: 0 }), job("3", "batch", "queued", { why: "lane", position: 1 }), job("4", "batch", "queued", { why: "model", position: 2 })];
   const s = laneStatus("batch", full, 2);
   assert.equal(s.tone, "warn");
-  assert.equal(s.text, "3 wait: the lane is at its ceiling", "the most common reason, in the words the jobs table uses");
-  assert.match(s.title ?? "", /1 wait: the model is at its own ceiling/, "and every other reason in its title");
+  assert.equal(s.text, "3 waiting");
+  assert.equal(s.title, "2 wait: the lane is at its ceiling\n1 wait: the model is at its own ceiling", "every reason, the most common first");
   assert.deepEqual(laneStatus("batch", [job("1", "batch", "queued", { held: "key" })], 2), { tone: "info", text: "1 held by its key", title: null });
   assert.equal(laneStatus("batch", [job("1", "batch", "queued", { held: "key" }), job("2", "batch", "queued", { held: "key" })], 2).text, "2 held by their keys");
   assert.equal(laneStatus("chat", [job("1", "chat", "running")], null).text, "no ceiling");
   assert.equal(laneStatus("batch", [job("1", "batch", "running")], 2).text, "nothing waiting");
   assert.equal(laneStatus("batch", [job("1", "batch", "running", { offbox: true })], 2).text, "idle", "work a peer runs is not this node's");
+}
+
+// --- one lane's jobs, in the order its row lists them -------------------------------------------------
+{
+  const all = [
+    job("held", "chat", "queued", { held: "key", position: 0 }), job("second", "chat", "queued", { position: 3 }), job("other", "batch", "queued", { position: 0 }),
+    job("first", "chat", "queued", { position: 1 }), job("late", "chat", "running", { since: 20 }), job("early", "chat", "running", { since: 10 }),
+  ];
+  assert.deepEqual(laneLine(all, "chat").map((j) => j.id), ["early", "late", "first", "second", "held"], "running, then by place in line, then what a key holds");
+  assert.deepEqual(laneLine(all, "none"), []);
 }
 
 // --- who sends work into a lane, as a row and as the inspector say it ---------------------------------
@@ -93,16 +103,16 @@ const view: SchedulerView = {
   assert.equal(lanePosition("chat", [{ name: "chat", priority: 0 }]), "The only lane.");
 }
 
-// --- the order settings' chips ---------------------------------------------------------------------------
+// --- the order settings as lines ---------------------------------------------------------------------------
 {
-  assert.deepEqual(orderChip("agePerSecond", 1, [0, 10, 100]), { lead: "ages ", value: "1", tail: "/s · 10 apart overtakes in 10 s" });
-  assert.equal(orderChip("agePerSecond", 0.5, [0, 100]).tail, "/s · 100 apart overtakes in 200 s");
-  assert.equal(orderChip("agePerSecond", 1, [0, 120]).tail, "/s · 120 apart overtakes in 2 min");
-  assert.equal(orderChip("agePerSecond", 0, [0, 100]).tail, "/s · nothing overtakes");
-  assert.equal(orderChip("agePerSecond", 1, [0, 0]).tail, "/s · lanes level");
-  assert.equal(orderChip("maxPerCaller", 0, []).value, "off");
-  assert.equal(orderChip("maxPerCaller", 2, []).value, "2");
-  assert.deepEqual(orderChip("maxPerLane", 100, []), { lead: "queue cap ", value: "100", tail: " per lane" });
+  assert.deepEqual(orderLine("agePerSecond", 1, [0, 10, 100]), { before: "Waiting moves a job up", value: "1", after: "points a second: a lane 10 behind overtakes in 10 s" });
+  assert.match(orderLine("agePerSecond", 0.5, [0, 100]).after, /a lane 100 behind overtakes in 200 s$/);
+  assert.match(orderLine("agePerSecond", 1, [0, 120]).after, /in 2 min$/);
+  assert.match(orderLine("agePerSecond", 0, [0, 100]).after, /no lane overtakes another$/);
+  assert.equal(orderLine("agePerSecond", 1, [0, 0]).after, "points a second", "level lanes have no gap to close");
+  assert.equal(orderLine("maxPerCaller", 0, []).value, "any");
+  assert.equal(orderLine("maxPerCaller", 2, []).value, "2");
+  assert.deepEqual(orderLine("maxPerLane", 100, []), { before: "A lane may queue", value: "100", after: "jobs" });
   assert.equal(slotSummary(backends), "gpu0 4 · gpu1 2 slots");
   assert.equal(slotSummary([{ name: "gpu0", slots: 1 }]), "gpu0 1 slot");
   assert.equal(slotSummary([]), "no backend");

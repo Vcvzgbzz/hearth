@@ -529,6 +529,7 @@ export function reasonText(reason: WaitReason): string {
 export function waitingOn(job: Job, all: Job[]): string | null {
   if (job.state !== "queued") return null;
   if (job.held === "key") return REASON.key;
+  if (job.why === "slots" && job.backend) return `${job.backend} is full`;
   if (job.why !== undefined) return REASON[job.why] ?? null;
   const ahead = all.some((j) => j !== job && j.state === "queued" && j.held !== "key" && j.backend === job.backend && j.position < job.position);
   return ahead ? "behind a better-placed job that cannot start yet" : "next in line";
@@ -954,9 +955,17 @@ export function laneCeilings(lane: string, view: SchedulerView, draft: Doc | nul
 }
 
 /**
- * What a lane's row says under its count: why its jobs wait, in the words the jobs table uses, the
- * most common reason first; else the jobs their keys hold; else whether anything runs. `title` holds
- * every reason, for a row that waits on more than one.
+ * One lane's jobs in the order its row lists them: what runs, longest first, then what waits by how
+ * many go ahead of it on its backend, then what its keys hold, which is passed over.
+ */
+export function laneLine(jobs: Job[], lane: string): Job[] {
+  const rank = (j: Job) => (j.state === "running" ? -1 : j.held === "key" ? Infinity : j.position);
+  return jobs.filter((j) => j.lane === lane).sort((a, b) => (rank(a) === rank(b) ? a.since - b.since : rank(a) - rank(b)));
+}
+
+/**
+ * What a lane's row says under its count: how many wait, else how many their keys hold, else whether
+ * anything runs. Each job under the row says why it waits; `title` holds every reason with its count.
  */
 export function laneStatus(lane: string, jobs: Job[], ceiling: number | null): { tone: "warn" | "info" | "dim"; text: string; title: string | null } {
   const here = jobs.filter((j) => j.lane === lane && !j.offbox);
@@ -971,7 +980,7 @@ export function laneStatus(lane: string, jobs: Job[], ceiling: number | null): {
     }
     const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     const title = [...ranked.map(([why, n]) => `${n} wait: ${why}`), ...(held > 0 ? [heldText] : [])].join("\n");
-    return { tone: "warn", text: `${waiting.length} wait: ${ranked[0]![0]}`, title };
+    return { tone: "warn", text: `${waiting.length} waiting`, title };
   }
   if (held > 0) return { tone: "info", text: heldText, title: null };
   if (here.some((j) => j.state === "running")) return { tone: "dim", text: ceiling === null ? "no ceiling" : "nothing waiting", title: null };
@@ -1022,20 +1031,19 @@ export const ORDER_KEYS = ["agePerSecond", "warmBonus", "maxPerLane", "maxPerCal
 export type OrderKey = (typeof ORDER_KEYS)[number];
 
 /**
- * One order setting as its chip says it: the words before its number, the number, and the words
- * after. Earned priority carries what the lanes' closest gap means at that weight.
+ * One order setting as a line of Settings: what it does, its number, and its unit. Earned priority
+ * carries what the lanes' closest gap means at that weight.
  */
-export function orderChip(key: OrderKey, value: number, priorities: number[]): { lead: string; value: string; tail: string } {
+export function orderLine(key: OrderKey, value: number, priorities: number[]): { before: string; value: string; after: string } {
   if (key === "agePerSecond") {
     const { gap, seconds } = overtakeText(priorities, value);
-    if (value <= 0) return { lead: "ages ", value: numberText(value), tail: "/s · nothing overtakes" };
-    if (gap === null || seconds === null) return { lead: "ages ", value: numberText(value), tail: "/s · lanes level" };
-    const s = Math.round(seconds);
-    return { lead: "ages ", value: numberText(value), tail: `/s · ${gap.after - gap.before} apart overtakes in ${s < 1 ? "under 1 s" : humanMs(s * 1000)}` };
+    const s = Math.round(seconds ?? 0);
+    const means = value <= 0 ? ", so no lane overtakes another" : gap === null || seconds === null ? "" : `: a lane ${gap.after - gap.before} behind overtakes in ${s < 1 ? "under 1 s" : humanMs(s * 1000)}`;
+    return { before: "Waiting moves a job up", value: numberText(value), after: `points a second${means}` };
   }
-  if (key === "warmBonus") return { lead: "warm bonus ", value: numberText(value), tail: "" };
-  if (key === "maxPerLane") return { lead: "queue cap ", value: numberText(value), tail: " per lane" };
-  return { lead: "per caller ", value: value === 0 ? "off" : numberText(value), tail: "" };
+  if (key === "warmBonus") return { before: "A model already loaded gets", value: numberText(value), after: "points of head start" };
+  if (key === "maxPerLane") return { before: "A lane may queue", value: numberText(value), after: "jobs" };
+  return { before: "One caller may have", value: value === 0 ? "any" : numberText(value), after: "jobs in each lane" };
 }
 
 /** The slots each backend runs, said in one line for the board's legend. */
