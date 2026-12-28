@@ -10,11 +10,20 @@ single response and still adds **nothing** to what `npm install` pulls down —
 the browser half is bundled from devDependencies and the package keeps its one
 runtime dependency.
 
-Eleven pages, and ⌘K (Ctrl+K) jumps between them and to anything on Topology:
+Twelve pages, grouped in the sidebar as Map, Traffic, Serving and Node; on a
+phone they are one row along the top. ⌘K (Ctrl+K) jumps between them and to
+anything on Topology. The header names the page and the node, and speaks up
+only when something is off: the live stream lost, a config not yet applied, a
+queue backed up.
+
 
 - **Topology**: this node, its backends, the hardware they share, and its peers,
-  with requests drawn as they flow, over a strip of the last ten minutes. Click
-  anything for its details and controls. A **Router** under the node stands
+  with requests drawn as they flow, over the last ten minutes as a fire: a flame is
+  as tall as the requests that finished here at that moment and as hot as the
+  work running, a red dot at its foot is a failure, and what was waiting hangs
+  under the line. Point at it, or focus it and use the arrow keys, to read a
+  moment; **pause fire** holds it still, and the browser remembers. Click
+  anything on the map for its details and controls. A **Router** under the node stands
   between it and everything that can run a request, peers on one side and
   hardware on the other; it is the node the Routing page starts from, and a
   click opens that page. With callers wired to routers of their own, the node
@@ -56,67 +65,73 @@ Eleven pages, and ⌘K (Ctrl+K) jumps between them and to anything on Topology:
   `/manifest`, you wire its models and choose where it runs, and the entry is
   written after the usual review; it starts on the next restart. Code that
   runs inside hearth is added in the file by hand. See [Plugins](plugins.md).
-- **Models**: every model on one row: which nodes hold it, whether it is loaded
+- **Models**: every model on one row, grouped by who answers it (this machine, a
+  provider, a peer, or a routing rule): which nodes hold it, whether it is loaded
   anywhere, and whether you are lending it. `/network` is always one node's
   view; this is all of them at once. A model served here can be warmed or
   evicted from its row.
-- **Usage**: what the node has counted over 7 or 31 days (UTC), from `GET /usage`: tokens per day as a stacked bar chart, and a table of requests, failures, tokens, cached tokens, cost and share, by caller or by model; a row opens to its breakdown by the other.
+- **Usage**: what the node has counted over 7 or 31 days (UTC), from `GET /usage`: tokens per day as a stacked bar chart, and a table of requests, failures, tokens, cached tokens, cost and share, by caller or by model; a row opens to its breakdown by the other. What was lent and borrowed is charted under it, over the same days.
 - **Keys**: every api key by label, the router it goes by, its limits and expiry,
-  what it used today and over 31 days, and when it last spoke to this node. Mint one (shown once), revoke one by its label, or rotate one: a new key for the same label, shown once, with the old one refused from then on.
-  A key opens to set its router, its lane and its limits, and to list what its
+  what it used today or over 31 days, and when it last spoke to this node. **New key**
+  makes one, shown once. Under them is what was used without a key, by this machine and by peers.
+  A key opens to set its router, its lane and its limits, to revoke it or rotate it (a new
+  key for the same label, shown once, with the old one refused from then on), and to list what its
   router reaches with each model's use, what is running and waiting, and its own
   limits: dashed values are the key's, solid ones the model's own. What a key
   reaches is changed on the routing map. A limit on tokens shows only where tokens
   are counted, and one on jobs at once only for work that queues here.
-- **Scheduler**: every setting that changes which job runs next or how many run
-  at once, over one draft of `hearth.yaml`. The title row carries the order
-  settings as chips: `agePerSecond` with how long a lane takes to overtake the
-  closest one ahead of it, `warmBonus`, `maxPerLane` and `maxPerCaller` (`off` at
-  0). Under it a strip that stays at the top while the page scrolls counts the
-  changes in the draft and says what they are, with **discard** and **review &
-  apply**; a refused write is said there too.
-  The **lane board** is one row per lane, the lowest priority number at the top
-  and `warm`, hearth's own lane, last and dimmed. Each row names what sends work
+- **Scheduler**: what is running and waiting, and every setting that changes which
+  job runs next or how many run at once, over one draft of `hearth.yaml`. It has
+  three views, **Queue**, **Settings** and **History**. While the draft holds a
+  change, a strip that stays at the top says what it is, with **discard** and
+  **review & apply**; a refused write is said there too.
+  **Queue** is one row per lane, the lowest priority number at the top and
+  `warm`, hearth's own lane, last and dimmed. Each row names what sends work
   there (the defaults the parser makes it, and the models, keys and rules that
-  name it), draws the lane's slots, and says how many run against its ceiling and
-  why the rest wait. A ceiling counts on each backend apart, so a lane with jobs on
-  several backends draws one track per backend, each as many slots wide as that
-  backend runs; an idle lane draws the widest. Running jobs fill slots, waiting
-  ones are outlined chips under the track (dashed when their key holds them), and
-  a ceiling changed in the draft is a faint second line until it is applied. The
-  slots and jobs are the node's own, so the board is drawn even when the file
-  cannot be read, read-only, with the reason above it.
-  Clicking a lane, a chip or a row opens it in the **inspector** beside the board
-  (under it on a narrow screen), the only place a value is typed. A lane shows
+  name it) and says how many run against its ceiling and how many wait. A lane
+  with work draws its slots: a ceiling counts on each backend apart, so jobs on
+  several backends draw one track per backend, each as many slots wide as that
+  backend runs. Running jobs fill slots, waiting ones are outlined chips under
+  the track (dashed when their key holds them), and a ceiling changed in the
+  draft is a faint second line until it is applied. Under the slots are the
+  lane's jobs: running ones first, then the rest by how many jobs go ahead
+  of them on their own backend, each with who asked, why it waits and for how long. The slots and
+  jobs are the node's own, so they are drawn even when the file cannot be read,
+  read-only, with the reason above them.
+  Clicking a lane or a row opens it in the **inspector** beside the page (under
+  it on a narrow screen), the only place a value is typed. A lane shows
   where it stands in line, its priority, ceiling and max wait (a cleared ceiling
-  or max wait is no limit; priority may be negative), what sends work to it, its
-  jobs, and either why it cannot be removed or the button that removes it. A lane
+  or max wait is no limit; priority may be negative), what sends work to it, and
+  either why it cannot be removed or the button that removes it. A lane
   is removed only when nothing names it and nothing is waiting in it; `+ lane`
   adds one last in the file.
-  Under the board, one tab at a time: **Jobs**, the queue with why each job
-  waits; **Models**, every id in `models:` behind a filter box, with its ceiling,
+  **Settings** starts with who goes first: `agePerSecond`, with how long a lane
+  takes to overtake the closest one ahead of it, `warmBonus`, `maxPerLane` and
+  `maxPerCaller` (`any` at 0). Under those, one tab at a time:
+  **Models**, every id in `models:` behind a filter box, with its ceiling,
   lane, the head start a running turn gets and the token pool its turns share;
   **Callers**, the keys, the peers and the lending default, with the lane their
   work queues in and the jobs at once they may have (an unlabelled key is
   read-only, and a caller's own limit on one model links to Keys or Lending);
   **Backends**, the jobs each backend runs at once and the idle time of the lanes
   it holds, both marked `restart` in the inspector, with what a backend runs on
-  edited on Config; **Lane pins**, every model, route, rule step, hold and key
+  edited on Config; and **Lane pins**, every model, route, rule step, hold and key
   that names a lane, and the three lanes the parser works out for work that names
-  none; and **History**, finished requests per model with how long each waited
-  and ran, over the last ten minutes or the last day. Each tab shows its count,
-  and a dot while the draft holds an edit of its. Nothing is written until the
+  none. Each tab shows its count, and a dot while the draft holds an edit of its.
+  **History** is finished requests per model with how long each waited
+  and ran, over the last ten minutes or the last day. Nothing is written until the
   review says what the file becomes and whether the change applies at once or at
   the next restart. It is the page the former Queue page held, so an old `#queue`
   address opens it.
 - **Logs**: hearth's recent log lines as sentences, newest first, with a level
-  filter, a model filter, a search, and the raw fields a click away. A request
+  filter, a model filter, a search, and the raw fields a click away. Tick
+  **requests** to list each request among them; a request
   line has a **trace** link to that request on the Requests page.
 - **Requests**: the node's recent finished requests from `/ui/requests`, newest
   first and refreshed every few seconds, each with when it ended, the model asked
   for (and the one it ran as), the caller, where it ran (a backend, a peer, the
   cache, or refused), a bar of its wait and run, and whether it failed; filter by
-  a search, a model, a caller, or failures only. Click one for its **trace**: what
+  a search, a model, a caller, or failures only. Click one for its **trace** beside the list: what
   became of it in one line; a bar of its wait, its time to first byte and the
   rest of its run, with tokens in, out and cached and tokens per second; the rule
   lines that decided it, each in the words the Routing map uses and read from the
@@ -159,7 +174,7 @@ A page that fails to draw shows the error in its place, with **try again** and
 usual. The error and where it happened go to the browser's console.
 
 Behind the Models, Keys, Lending and Scheduler pages a faint ASCII smoke rises,
-and beside the Topology and Routing maps it rises behind the sidebar instead,
+and beside the Routing map it rises behind the sidebar instead,
 thicker and quicker the more the node has queued and running. The load is a
 fire under it: coals along the bottom light the nearest wisps in the theme's
 fire colours, and embers rise off them, more the busier the node. The fire
@@ -173,6 +188,39 @@ the empty floor stokes it where you click, and hovering the flame in the
 corner stokes the whole hearth. None of that touches the node. The node's name
 seeds it, so every node burns its own way. With reduced motion it holds still,
 and without WebGL2 there is none.
+
+In the week of a major holiday (the six days before it and the day itself, by
+the browser's own date) the console dresses a little: a small shape on the
+flame in the corner, something of the holiday's own in the smoke and over the
+Topology map, and one more touch on the day.
+
+| Holiday | The week | The day | On the Topology map |
+|---|---|---|---|
+| New Year's | a party hat; the odd firework in jade and pale gold, colours nothing else in the smoke has | they come more often; a volley as the day begins, on a page that is open then | one opens now and then in the empty space between the cards; on the day, a volley the first time the map is opened, at any hour, once until the page is loaded again |
+| Valentine's Day | a small heart beside the flame; now and then one floats up out of the coals | hovering the flame sends up a handful of hearts | a card that has just finished work now and then lets a heart go |
+| St. Patrick's Day | a sprig of clover; a small clover drifts up now and then | a faint rainbow comes and goes in the smoke | clover grows along the top of the idle cards and wilts off the busy ones; on the day one now and then has four leaves |
+| Easter | bunny ears; every few minutes a rabbit hops through low in the smoke | up to five painted eggs near the coals; one that is clicked pops, and is gone for as long as the page is open | a few eggs hidden about the cards, and on the day up to three more; each goes where its card goes |
+| Independence Day | the odd firework in blue and white | from six in the evening a show of them: a few shells at a time, some opening as drooping willows, with an empty sky in between | the odd one opens in the empty space between the cards; from six on the day more of them, some of them willows |
+| Halloween | a witch's hat; a bat that flutters across every few minutes | in the evening, from 6 PM, the smoke gathers into a ghost for a few seconds | a spider lets itself down on a thread from an idle card and climbs back, at once if the card gets to work or is dragged; on the day the bat crosses behind the cards |
+| Thanksgiving | a few leaves swinging slowly down | a small pile of them gathers beside the coals | a few leaves fall; some settle on the cards and chips, burn on the busy ones, and are shed by one that is dragged |
+| Christmas | a Santa hat; slow snow that melts as it nears the coals | a sleigh crosses now and then | snow settles on the cards and chips, melts off the busy ones, and is shaken off one that is dragged |
+
+None of it changes what the fire says about the node's load, draws over a spark,
+a raindrop or ash, covers a name on the map, or takes a click meant for it. With reduced
+motion it holds still: the odd flake, and a cap of snow on whatever is idle.
+
+While a holiday is showing, the sparkle button in the header turns the seasonal
+touches off and on; ⌘K has the same switch, and a preview of each holiday's week
+and day for any date. The choice is kept in this browser only.
+
+Whoever runs the node has the first say. `holidays: false` in `hearth.yaml`
+turns the seasonal touches off for everyone, and a list keeps only some; a
+holiday that is not kept neither shows on its dates nor has a preview. It
+applies as the file is saved:
+
+```yaml
+holidays: [halloween, christmas]
+```
 
 The live view is 120 samples taken every 5s. The day view, the Logs page and the
 records of recent requests (`/ui/requests`) are held in memory and lost on
@@ -224,8 +272,8 @@ directly:
   model without pausing the rest, or lend one the file never listed. A model no
   backend here serves is refused — advertising it would 404 every request, and
   the peer's operator cannot tell that from a broken link.
-- **the Lending page**: the limits a new peer starts with, then one row per
-  peer with its own [limits](sharing.md#limits-per-peer) to change in place
+- **the Lending page**: one row per peer, over the limits a new peer starts
+  with. Each has its own [limits](sharing.md#limits-per-peer) to change in place
   (the models it may run, tokens a day, jobs at once, requests an hour), a
   switch that stops lending to it alone, what it used today, and what was lent
   and borrowed over the month kept. A peer's name opens its use by model and

@@ -4,6 +4,8 @@
  * a setting cannot exist in one and not the other.
  */
 
+import { HOLIDAYS } from "./holidays.js";
+
 /** Where a setting's choices come from, read off the config being edited. */
 export type Ref = "models" | "lanes" | "resources" | "backends" | "peers" | "servers" | "actions";
 
@@ -51,6 +53,7 @@ export const FIELDS: Record<Scope, Record<string, Field>> = {
     maxBodyBytes: { type: "number", min: 1024, desc: "Largest accepted request body, in bytes.", def: 33554432 },
     modelHeader: { type: "bool", desc: "Send `x-hearth-model` on every chat answer: the id the request ran as. Turn off where callers should not see what is behind a name.", def: true },
     updateCheck: { type: "bool", desc: "Ask the npm registry once a day whether a newer hearth is out, and say so in the console. Only the package name is sent.", def: true },
+    holidays: { type: "bool", desc: "Whether the console dresses up in the week of a holiday. A list keeps only the ones it names: " + HOLIDAYS.join(", ") + ".", def: true },
     shutdownGraceMs: ms("How long a shutdown waits for requests in flight. 0 drops them.", 30000),
     operator: { type: "raw", desc: "The console login. Written by `hearth set-operator`." },
     historyFile: { type: "text", desc: "A file that keeps the console's day of history, recent logs and request records, and the month of usage per caller across restarts. Unset keeps them in memory." },

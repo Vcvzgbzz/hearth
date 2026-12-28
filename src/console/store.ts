@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 
 import { linkOf, parseLink, type Page } from "./link.js";
+import { keepHolidays } from "./seasonStore.js";
 import type { UiData } from "../observe/uidata.js";
 
 const KEY_STORE = "hearth.apikey";
@@ -68,6 +69,8 @@ export const useStore = create<State>(() => ({
   toast: null,
   askKey: null,
 }));
+
+useStore.subscribe(({ data }) => { if (data) keepHolidays(data.holidays); });
 
 /** The address the app last wrote or applied; a `hashchange` that finds it unchanged is the app's own. */
 let known = location.hash;

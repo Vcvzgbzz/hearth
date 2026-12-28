@@ -18,7 +18,7 @@ export class Boundary extends Component<{ children: ReactNode }, State> {
     if (!error) return this.props.children;
     return (
       <div className="p-5">
-        <Card className="p-5">
+        <Card boxed className="m-5 p-5">
           <div className="font-semibold">This page hit an error</div>
           <p className="mt-1 text-dim">The rest of the console still works; the browser&rsquo;s console has the details.</p>
           <pre className={cx(mono, "mt-3 whitespace-pre-wrap break-all text-bad")}>{error.message}</pre>

@@ -2,6 +2,9 @@
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { HOLIDAYS } from "./season.js";
+import { SEASONS } from "./seasons/index.js";
+import { setChoice } from "./seasonStore.js";
 import { control, go, select, useStore, type Page } from "./store.js";
 import { Card, cx } from "./ui.js";
 
@@ -40,6 +43,16 @@ export function Palette() {
       const lent = d.configuredShare.includes(m);
       out.push({ id: `s:${m}`, label: `${lent ? "Hold" : "Lend"} ${m}`, hint: "sharing", run: () => void control({ share: { [m]: !lent } }, lent ? `holding ${m}` : `lending ${m}`) });
     }
+    // Last, so that they crowd out nothing where only the first hits are listed.
+    if (d.holidays.length === 0) return out;
+    out.push({ id: "x:auto", label: "Seasonal touches: automatic", hint: "seasonal", run: () => setChoice("auto") });
+    out.push({ id: "x:off", label: "Seasonal touches: off", hint: "seasonal", run: () => setChoice("off") });
+    for (const holiday of HOLIDAYS) {
+      const art = SEASONS[holiday];
+      if (!art || !d.holidays.includes(holiday)) continue;
+      out.push({ id: `x:${holiday}`, label: `Preview ${art.label} week`, hint: "seasonal", run: () => setChoice({ holiday, day: false }) });
+      out.push({ id: `x:${holiday}:day`, label: `Preview ${art.label} day`, hint: "seasonal", run: () => setChoice({ holiday, day: true }) });
+    }
     return out;
   }, [d]);
 
@@ -55,7 +68,7 @@ export function Palette() {
   };
   return (
     <div className="fixed inset-0 z-50 flex justify-center bg-black/30 pt-[15vh]" onClick={() => setOpen(false)}>
-      <Card className="h-fit w-full max-w-lg overflow-hidden shadow-2xl">
+      <Card boxed className="h-fit w-full max-w-lg overflow-hidden shadow-2xl">
         <div onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center gap-2 border-b border-line px-3">
             <Search size={15} className="text-dim" />
@@ -66,15 +79,15 @@ export function Palette() {
                      if (e.key === "ArrowUp") { e.preventDefault(); setAt((a) => Math.max(a - 1, 0)); }
                      if (e.key === "Enter") run(hits[at]);
                    }}
-                   className="h-11 flex-1 bg-transparent text-[13px] outline-none" />
-            <kbd className="rounded border border-line px-1.5 text-[10px] text-dim">esc</kbd>
+                   className="h-11 flex-1 bg-transparent text-[14px] outline-none" />
+            <kbd className="rounded border border-line px-1.5 text-[12px] text-dim">esc</kbd>
           </div>
           <div className="max-h-80 overflow-auto py-1">
             {hits.map((c, i) => (
               <button key={c.id} id={`palette-${i}`} onMouseEnter={() => setAt(i)} onClick={() => run(c)}
                       className={cx("flex w-full items-center px-3 py-2 text-left", i === at && "bg-muted")}>
                 <span>{c.label}</span>
-                <span className="ml-auto text-[11px] text-dim">{c.hint}</span>
+                <span className="ml-auto text-[12px] text-dim">{c.hint}</span>
               </button>
             ))}
             {hits.length === 0 && <div className="px-3 py-6 text-center text-dim">Nothing matches.</div>}
