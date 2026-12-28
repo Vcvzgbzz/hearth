@@ -120,7 +120,7 @@ function ConfigPill() {
   const text = c.error ? "config does not load" : c.restartPending.length ? `restart to apply ${c.restartPending.length}` : c.path ? "saved" : "in memory";
   return (
     <span className="flex items-center gap-2">
-      <button onClick={() => go("config")} title={c.path ?? undefined}><Pill tone={tone}>{text}</Pill></button>
+      <button className={cx(tone === "ok" && "max-sm:hidden")} onClick={() => go("config")} title={c.path ?? undefined}><Pill tone={tone}>{text}</Pill></button>
       {!c.error && c.restartPending.length > 0 && (
         <button className="text-[12px] text-dim hover:text-fg" onClick={() => {
           if (confirm("Restart hearth? Running requests finish first, everyone is signed out, and it only comes back if systemd (or similar) restarts it.")) void restartNode();
@@ -236,11 +236,11 @@ function Health() {
     const cards = (d.net.resources ?? []).filter((r) => !r.shared && r.holder).length;
     const queued = d.q.jobs.filter((j) => j.state === "queued").length;
     return (
-      <span className="flex items-center gap-2 text-[12px] text-dim">
-        <CheckCircle2 size={14} className="text-ok" />
+      <span className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[12px] text-dim">
+        <CheckCircle2 size={14} className="shrink-0 text-ok" />
         <span className="text-fg">All clear</span>
-        <span>· {cards === 0 ? "cards idle" : `${cards} card${cards === 1 ? "" : "s"} working`}</span>
-        <span>· {queued === 0 ? "nothing waiting" : `${queued} waiting`}</span>
+        <span className="max-sm:hidden">· {cards === 0 ? "cards idle" : `${cards} card${cards === 1 ? "" : "s"} working`}</span>
+        <span className="max-sm:hidden">· {queued === 0 ? "nothing waiting" : `${queued} waiting`}</span>
       </span>
     );
   }
@@ -429,14 +429,14 @@ export default function App() {
           <span className="shrink-0 font-semibold">{self?.name ?? "…"}</span>
           {dead
             ? <span title="This node is not answering. The page shows what it last said, and keeps trying."><Pill tone="bad">unreachable</Pill></span>
-            : <span title={live ? "Updates are pushed as they happen." : polling ? "The live stream is not getting through, so the page asks every few seconds." : "Waiting for the live stream."}><Pill tone={live ? "ok" : "warn"} pulse={live}>{live ? "live" : polling ? "polling" : "reconnecting…"}</Pill></span>}
+            : <span title={live ? "Updates are pushed as they happen." : polling ? "The live stream is not getting through, so the page asks every few seconds." : "Waiting for the live stream."} className={cx(live && "max-sm:hidden")}><Pill tone={live ? "ok" : "warn"} pulse={live}>{live ? "live" : polling ? "polling" : "reconnecting…"}</Pill></span>}
           {data?.operator && <span className="max-sm:hidden"><Pill tone="ok">signed in as {data.operator}</Pill></span>}
-          <div className="ml-2 min-w-0 flex-1"><Health /></div>
+          <div className="ml-2 min-w-0 flex-1 max-sm:ml-0"><Health /></div>
           <div className="flex shrink-0 items-center gap-3">
-            {data && <button onClick={() => setEndpoints(true)} className="flex items-center gap-1.5 text-[12px] text-dim hover:text-fg" title="the addresses to point apps at"><Globe size={14} /> endpoints</button>}
+            {data && <button onClick={() => setEndpoints(true)} className="flex items-center gap-1.5 text-[12px] text-dim hover:text-fg" title="the addresses to point apps at" aria-label="endpoints"><Globe size={14} /> <span className="max-sm:hidden">endpoints</span></button>}
             {data?.operator && (
-              <button onClick={() => { void logout(); }} className="flex items-center gap-1.5 text-[12px] text-dim hover:text-fg" title="end this browser's session">
-                <LogOut size={14} /> sign out
+              <button onClick={() => { void logout(); }} className="flex items-center gap-1.5 text-[12px] text-dim hover:text-fg" title="end this browser's session" aria-label="sign out">
+                <LogOut size={14} /> <span className="max-sm:hidden">sign out</span>
               </button>
             )}
             <ConfigPill />

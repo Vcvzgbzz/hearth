@@ -5,7 +5,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* One neutral ramp, one ember accent, four status colours; dark redefines the ramp only. */
+/* One neutral ramp, one ember accent, and a colour per status and kind. Each is also used for text, so each reads at 4.5:1 on all three surfaces. */
 :root {
   --bg: oklch(0.985 0.002 75);
   --panel: oklch(1 0 0);
@@ -13,17 +13,18 @@
   --border: oklch(0.915 0.004 75);
   --fg: oklch(0.22 0.008 60);
   --dim: oklch(0.52 0.012 60);
-  --accent: oklch(0.64 0.19 42);
-  --ok: oklch(0.6 0.15 152);
-  --warn: oklch(0.72 0.15 70);
-  --bad: oklch(0.6 0.21 27);
-  --info: oklch(0.6 0.15 255);
-  --peer: oklch(0.58 0.19 305);
-  --cloud: oklch(0.6 0.2 350);
-  --pick: oklch(0.6 0.11 200);
-  --mcp: oklch(0.62 0.17 128);
+  --accent: oklch(0.555 0.19 42);
+  --on-accent: oklch(1 0 0);
+  --ok: oklch(0.515 0.15 152);
+  --warn: oklch(0.54 0.15 70);
+  --bad: oklch(0.56 0.21 27);
+  --info: oklch(0.54 0.15 255);
+  --peer: oklch(0.56 0.19 305);
+  --cloud: oklch(0.565 0.2 350);
+  --pick: oklch(0.515 0.11 200);
+  --mcp: oklch(0.525 0.17 128);
   --api: oklch(0.55 0.2 280);
-  --adapt: oklch(0.6 0.25 320);
+  --adapt: oklch(0.57 0.25 320);
 }
 .dark {
   --bg: oklch(0.155 0.005 60);
@@ -33,6 +34,7 @@
   --fg: oklch(0.95 0.003 75);
   --dim: oklch(0.68 0.012 70);
   --accent: oklch(0.72 0.17 48);
+  --on-accent: oklch(0.155 0.005 60);
   --ok: oklch(0.72 0.16 152);
   --warn: oklch(0.8 0.14 75);
   --bad: oklch(0.68 0.19 27);
@@ -53,6 +55,7 @@
   --color-fg: var(--fg);
   --color-dim: var(--dim);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);

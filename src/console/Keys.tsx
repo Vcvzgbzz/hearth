@@ -358,7 +358,7 @@ export function Keys() {
           {router}<ChevronDown size={12} className="text-dim" />
         </button>
         <button disabled={busy || label.trim() === ""} onClick={() => void mint()}
-                className="h-8 rounded-md bg-accent px-3 text-[12px] font-medium text-white hover:opacity-90 disabled:opacity-40">
+                className="h-8 rounded-md bg-accent px-3 text-[12px] font-medium text-on-accent hover:opacity-90 disabled:opacity-40">
           {busy ? "minting…" : "mint a key"}
         </button>
         <span className="text-[11px] text-dim">it opens here, to set the rest</span>
