@@ -113,7 +113,7 @@ export function Button({ children, onClick, tone = "plain", disabled, type = "bu
       className={cx(
         "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent",
         // A disabled primary is idle, not broken: neutral rather than a faded accent.
-        tone === "primary" ? "bg-accent text-white hover:brightness-110 disabled:bg-muted disabled:text-dim disabled:hover:brightness-100"
+        tone === "primary" ? "bg-accent text-on-accent hover:brightness-110 disabled:bg-muted disabled:text-dim disabled:hover:brightness-100"
           : "border border-line bg-panel hover:bg-muted disabled:opacity-40",
       )}
     >

@@ -241,14 +241,14 @@ export function Requests() {
               {shown.map((r) => (
                 <li key={`${r.id}:${r.t}`}>
                   <button type="button" onClick={() => setSel(r.id)} aria-current={sel === r.id ? "true" : undefined}
-                          className={cx("grid w-full grid-cols-[72px_minmax(0,1fr)_minmax(0,90px)_minmax(0,100px)_80px_52px_44px] items-center gap-2 border-b border-line/50 px-4 py-1.5 text-left text-[12px] hover:bg-muted/40", sel === r.id && "bg-muted")}>
-                    <span className="tabular text-dim">{clock(r.t)}</span>
-                    <span className={cx(mono, "truncate")}>{r.asked}{r.model && r.model !== r.asked ? <span className="text-dim"> → {r.model}</span> : null}</span>
-                    <span className="truncate text-dim">{r.caller}</span>
-                    <span className="truncate">{where(r)}</span>
-                    <Bar t={r} max={max} />
-                    <span className="tabular text-right text-dim">{secs(r.waitedMs + r.runMs)}</span>
-                    <span className={r.ok ? "text-ok" : "text-bad"}>{r.ok ? "ok" : "failed"}</span>
+                          className={cx("grid w-full grid-cols-[72px_minmax(0,1fr)_minmax(0,90px)_minmax(0,100px)_80px_52px_44px] items-center gap-2 max-sm:grid-cols-[minmax(0,1fr)_auto_auto] max-sm:gap-y-0.5 border-b border-line/50 px-4 py-1.5 text-left text-[12px] hover:bg-muted/40", sel === r.id && "bg-muted")}>
+                    <span className="tabular text-dim max-sm:order-5">{clock(r.t)}</span>
+                    <span className={cx(mono, "truncate max-sm:order-1 max-sm:col-span-2")}>{r.asked}{r.model && r.model !== r.asked ? <span className="text-dim"> → {r.model}</span> : null}</span>
+                    <span className="truncate text-dim max-sm:order-3">{r.caller}</span>
+                    <span className="truncate max-sm:hidden">{where(r)}</span>
+                    <span className="max-sm:hidden"><Bar t={r} max={max} /></span>
+                    <span className="tabular text-right text-dim max-sm:order-4">{secs(r.waitedMs + r.runMs)}</span>
+                    <span className={cx("max-sm:order-2 max-sm:text-right", r.ok ? "text-ok" : "text-bad")}>{r.ok ? "ok" : "failed"}</span>
                   </button>
                 </li>
               ))}
