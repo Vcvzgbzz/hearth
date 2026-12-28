@@ -96,7 +96,7 @@ export function chatRoutes(ctx: RouteContext) {
     if (to.format === "anthropic") {
       // A caller that speaks the Messages API too is not put through a chat completion and back.
       const direct = res instanceof MessagesResponse ? res : null;
-      const own = direct?.own(sent) ?? null;
+      const own = direct?.own(sent, to.drop) ?? null;
       const body = own === null ? toAnthropic(sent, to.promptCache, to.promptCacheTtl) : to.promptCache ? cachedRequest(own, to.promptCacheTtl) : own;
       const beta = own === null ? "" : [reach.headers["anthropic-beta"], direct!.asked!.beta].filter(Boolean).join(",");
       if (beta !== "") reach = { ...reach, headers: { ...reach.headers, "anthropic-beta": beta } };

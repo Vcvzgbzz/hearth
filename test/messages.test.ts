@@ -165,15 +165,25 @@ const post = (body: unknown) => fetch(`${url}/v1/messages`, { method: "POST", he
     `event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":6},"context_management":{"applied_edits":[]}}\n\n`,
     `event: message_stop\ndata: {"type":"message_stop"}\n\n`,
   ];
+  // A stream that breaks after these: at once, inside the next event, or after the backend's own word on what went wrong.
+  const begun = [
+    events[0]!,
+    `event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n`,
+    `event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"par"}}\n\n`,
+  ];
+  const theirs = `event: error\ndata: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}\n\n`;
+  const breaks: Record<number, string> = { 2: "", 3: `event: content_block_delta\ndata: {"type":"content_block_del`, 4: theirs };
   const provider: Server = createServer(async (req, res) => {
     let raw = "";
     for await (const c of req) raw += c;
-    if (req.method !== "POST") return void res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ data: [{ id: "their-model" }, { id: "their-other" }] }));
+    if (req.method !== "POST") return void res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ data: [{ id: "their-model" }, { id: "their-other" }, { id: "their-lean" }] }));
     const body = JSON.parse(raw) as Doc;
     got.push({ beta: req.headers["anthropic-beta"], body });
     if (body.max_tokens === 1) return void res.writeHead(400, { "Content-Type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "max_tokens: too small" }, request_id: "req_1" }));
     if (body.stream !== true) return void res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(answer));
     res.writeHead(200, { "Content-Type": "text/event-stream" });
+    const last = breaks[Number(body.max_tokens)];
+    if (last !== undefined) return void res.write(begun.join("") + last, () => setTimeout(() => req.socket.destroy(), 30));
     // Cut where no event ends, as a network does.
     const all = Buffer.from(events.join(""));
     for (let at = 0; at < all.length; at += 37) res.write(all.subarray(at, at + 37));
@@ -186,11 +196,13 @@ const post = (body: unknown) => fetch(`${url}/v1/messages`, { method: "POST", he
     backends: {
       away: { url: there, cloud: true, format: "anthropic", promptCache: false, serves: ["their-model"] },
       marking: { url: there, cloud: true, format: "anthropic", serves: ["their-other"] },
+      lean: { url: there, cloud: true, format: "anthropic", promptCache: false, serves: ["their-lean"], drop: ["thinking", "metadata"] },
     },
     models: {
       big: { backend: "away", as: "their-model" },
       told: { backend: "away", as: "their-model", system: "answer in French" },
       kept: { backend: "marking", as: "their-other" },
+      spare: { backend: "lean", as: "their-lean" },
     },
     flows: { rest: { inputs: ["*"], steps: [{ to: { asked: true } }] } },
     apiKeys: [{ key: "ours-secret", label: "app" }],
@@ -250,6 +262,27 @@ const post = (body: unknown) => fetch(`${url}/v1/messages`, { method: "POST", he
     });
     await ask({ ...request, model: "kept" });
     assert.deepEqual(got.at(-1)!.body, { ...request, model: "their-other" });
+
+    // A field the backend is never sent is one this node takes away, though the rewrite never carried it.
+    await ask({ ...request, model: "spare" });
+    assert.equal(got.at(-1)!.body.model, "their-lean");
+    assert.equal(got.at(-1)!.body.thinking, undefined, "a dropped field does not reach the backend in the caller's own request");
+    assert.equal(got.at(-1)!.body.metadata, undefined);
+    const { thinking: _t, metadata: _m, ...plain } = request;
+    await ask({ ...plain, model: "spare" });
+    assert.deepEqual(got.at(-1)!.body, { ...plain, model: "their-lean" }, "a request with none of them is still the caller's own");
+
+    // A stream that breaks ends with the reason, whichever way it was being answered.
+    const after = async (model: string, max: number): Promise<string> => {
+      const text = await (await ask({ ...request, model, stream: true, max_tokens: max })).text();
+      return text.slice(text.indexOf("\n\n") + 2);
+    };
+    const rewritten = await after("told", 2);
+    const why = rewritten.slice(rewritten.lastIndexOf("event: error"));
+    assert.match(why, /^event: error\ndata: \{"type":"error","error":\{"type":"api_error","message":"[^"]+"\}\}\n\n$/);
+    assert.equal(await after("big", 2), begun.slice(1).join("") + why, "a passed stream that breaks says so as the rewrite does, after what the backend sent");
+    assert.equal(await after("big", 3), begun.slice(1).join("") + why, "the event the break cut short is left out, so the reason can be read");
+    assert.equal(await after("big", 4), begun.slice(1).join("") + theirs, "what the backend said went wrong is said once, as it said it");
   } finally {
     await own.close();
     provider.close();

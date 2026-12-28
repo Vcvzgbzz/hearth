@@ -239,10 +239,14 @@ export class MessagesResponse extends Writable implements OwnAnswer {
   asked: { body: Doc; chat: Doc; beta: string } | null = null;
   /** A backend's own answer that came whole, sent in place of the rewrite. */
   private answer: { status: number; text: string } | null = null;
-  /** Whether a backend's own stream is going out as it comes; what the chat path writes is then for its count alone. */
+  /** Whether a backend's own stream is going out as it comes; of what the chat path writes, only a failure is then the caller's to read. */
   private passing = false;
-  /** A passed stream's first event while it is still arriving: the one event that names the model. */
-  private first: Buffer | null = Buffer.alloc(0);
+  /** A passed stream's bytes after its last whole event. Only whole events go out, so a failure can be said after them. */
+  private rest: Buffer = Buffer.alloc(0);
+  /** Whether a passed stream's first event is still to come: the one event that names the model. */
+  private opening = true;
+  /** Whether a passed stream has had its last word: the backend ended it or said what went wrong, or this node did. */
+  private over = false;
 
   constructor(private readonly res: ServerResponse) {
     super();
@@ -278,10 +282,11 @@ export class MessagesResponse extends Writable implements OwnAnswer {
    * The caller's own request under the backend's name for the model, for a backend that speaks the
    * Messages API: thinking, cache marks and fields this node does not know reach it as they were
    * written. Null when `sent` no longer asks what the caller asked: a prompt, a parameter or a field
-   * this node added or took away is carried only by the request it writes itself.
+   * this node added or took away is carried only by the request it writes itself. `drop` is what the
+   * backend is never sent, which the caller's request may name where the rewrite of it does not.
    */
-  own(sent: Doc): Doc | null {
-    if (this.asked === null) return null;
+  own(sent: Doc, drop: string[] = []): Doc | null {
+    if (this.asked === null || drop.some((k) => k in this.asked!.body)) return null;
     const { model: _was, ...was } = this.asked.chat;
     const { model: _is, ...is } = sent;
     return isDeepStrictEqual(was, is) ? { ...this.asked.body, model: sent.model } : null;
@@ -300,15 +305,22 @@ export class MessagesResponse extends Writable implements OwnAnswer {
   part(chunk: Buffer): void {
     if (this.stream === null) return;
     this.passing = true;
-    if (this.first === null) return void this.res.write(chunk);
-    this.first = Buffer.concat([this.first, chunk]);
-    const end = /\r?\n\r?\n/.exec(this.first.toString("latin1"));
-    if (end === null) return;
-    const head = this.first.subarray(0, end.index + end[0].length);
-    const rest = this.first.subarray(head.length);
-    this.first = null;
-    this.res.write(this.named(head.toString("utf8")));
-    if (rest.length > 0) this.res.write(rest);
+    this.rest = Buffer.concat([this.rest, chunk]);
+    const text = this.rest.toString("latin1");
+    const ends = [...text.matchAll(/\r?\n\r?\n/g)].map((m) => m.index + m[0].length);
+    // Not an event stream at all: nothing in it will ever be an event, and it goes on as it is.
+    const cut = ends.at(-1) ?? (text.length > MAX_HELD_CHARS ? text.length : 0);
+    if (cut === 0) return;
+    let whole = this.rest.subarray(0, cut);
+    this.rest = this.rest.subarray(cut);
+    if (/(^|\n)event: ?(error|message_stop)\r?\n/.test(text.slice(0, cut))) this.over = true;
+    if (this.opening) {
+      this.opening = false;
+      const head = whole.subarray(0, ends[0] ?? cut);
+      whole = whole.subarray(head.length);
+      this.res.write(this.named(head.toString("utf8")));
+    }
+    if (whole.length > 0) this.res.write(whole);
   }
 
   /** A stream's opening event under the id the caller asked for; any other event as it is. */
@@ -325,9 +337,23 @@ export class MessagesResponse extends Writable implements OwnAnswer {
     }
   }
 
+  /** What one chunk of the chat path's says beside a passed stream: only a failure, once, since the backend tells the caller the rest itself. */
+  private failure(data: string): string {
+    if (this.over || !data.includes('"error"')) return "";
+    try {
+      const c = JSON.parse(data) as Doc;
+      if (!isObj(c.error)) return "";
+      this.over = true;
+      // The event a break cut short would garble the reason said in its place.
+      this.rest = Buffer.alloc(0);
+      return this.stream!.chunk(c);
+    } catch {
+      return "";
+    }
+  }
+
   override _write(chunk: Buffer | string, _enc: BufferEncoding, done: (e?: Error | null) => void): void {
     if (!this.headersSent) this.writeHead(this.statusCode);
-    if (this.passing) return done();
     this.held += this.decoder.write(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
     if (this.stream === null) return done();
     let out = "";
@@ -335,6 +361,7 @@ export class MessagesResponse extends Writable implements OwnAnswer {
       const data = this.held.slice(0, end.index).split(/\r?\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
       this.held = this.held.slice(end.index + end[0].length);
       if (data === "") continue;
+      if (this.passing) { out += this.failure(data); continue; }
       if (data === "[DONE]") { out += this.stream.end(); continue; }
       try {
         out += this.stream.chunk(JSON.parse(data) as Doc);
@@ -351,8 +378,8 @@ export class MessagesResponse extends Writable implements OwnAnswer {
     if (!this.headersSent) this.writeHead(this.statusCode);
     const rest = this.held + this.decoder.end();
     if (this.passing) {
-      // A stream that ended inside its first event has nothing after it to wait for.
-      this.res.end(this.first ?? undefined);
+      // A stream that ended inside an event has nothing after it to wait for.
+      this.res.end(this.rest);
       return done();
     }
     if (this.stream !== null) {
