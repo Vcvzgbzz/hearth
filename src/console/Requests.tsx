@@ -137,7 +137,7 @@ function Attempt({ t, flows }: { t: RequestTrace; flows: Record<string, Pick<Flo
 }
 
 /** The trace of one request: each attempt with that id, first one first. */
-function Trace({ id, kept }: { id: string; kept: RequestTrace[] }) {
+function Trace({ id, kept, onClose }: { id: string; kept: RequestTrace[]; onClose: () => void }) {
   const data = useStore((s) => s.data)!;
   const doc = useEdit((s) => s.file?.doc);
   const inList = attemptsOf(kept, id);
@@ -149,8 +149,9 @@ function Trace({ id, kept }: { id: string; kept: RequestTrace[] }) {
     return () => { live = false; };
   }, [id, inList.length]);
   const attempts = inList.length > 0 ? inList : fetched?.id === id && fetched.t ? [fetched.t] : [];
+  const close = <button type="button" aria-label="close the trace" className="shrink-0 text-dim hover:text-fg" onClick={onClose}><X size={16} /></button>;
   if (attempts.length === 0) {
-    return <Empty>{fetched?.id === id ? `No longer kept: the node keeps the last ${REQUESTS_KEPT.toLocaleString()}.` : "loading…"}</Empty>;
+    return <div className="p-4"><div className="flex justify-end">{close}</div><Empty>{fetched?.id === id ? `No longer kept: the node keeps the last ${REQUESTS_KEPT.toLocaleString()}.` : "loading…"}</Empty></div>;
   }
   const last = attempts.at(-1)!;
   // The rules as they stand now: the default rulebook from the node, a router's from hearth.yaml.
@@ -165,7 +166,8 @@ function Trace({ id, kept }: { id: string; kept: RequestTrace[] }) {
     <div className="flex flex-col gap-4 p-4">
       <div className="flex items-center gap-2">
         <span className="text-[12px] text-dim">{new Date(last.t).toLocaleString()} · from {last.caller}{r ? ` · router ${r}` : ""}</span>
-        <span className="ml-auto"><Button onClick={() => showOnMap(last)}><MapIcon size={13} />show on the map</Button></span>
+        <span className="ml-auto"><Button onClick={() => showOnMap(last)}><MapIcon size={13} className="shrink-0" /><span className="whitespace-nowrap">show on the map</span></Button></span>
+        {close}
       </div>
       {attempts.length === 1 ? <Attempt t={last} flows={flowsFor(last)} /> : attempts.map((t, i) => (
         <div key={t.t} className="border-t border-line pt-3 first:border-0 first:pt-0">
@@ -216,10 +218,9 @@ export function Requests() {
 
   return (
     <Card className="flex min-h-0 flex-1 overflow-hidden max-lg:flex-col">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col border-r border-line max-lg:border-r-0 max-lg:border-b">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-2.5">
           <div className="mr-auto">
-            <div className="font-medium">Requests</div>
             <div className="text-[12px] text-dim">Finished requests, newest first. Click one for what happened to it.</div>
           </div>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="search…" aria-label="search requests" className={cx(field, "w-40")} />
@@ -241,7 +242,7 @@ export function Requests() {
               {shown.map((r) => (
                 <li key={`${r.id}:${r.t}`}>
                   <button type="button" onClick={() => setSel(r.id)} aria-current={sel === r.id ? "true" : undefined}
-                          className={cx("grid w-full grid-cols-[72px_minmax(0,1fr)_minmax(0,90px)_minmax(0,100px)_80px_52px_44px] items-center gap-2 max-sm:grid-cols-[minmax(0,1fr)_auto_auto] max-sm:gap-y-0.5 border-b border-line/50 px-4 py-1.5 text-left text-[12px] hover:bg-muted/40", sel === r.id && "bg-muted")}>
+                          className={cx("grid w-full grid-cols-[72px_minmax(0,1fr)_minmax(0,90px)_minmax(0,100px)_80px_52px_44px] items-center gap-2 max-sm:grid-cols-[minmax(0,1fr)_auto_auto] max-sm:gap-y-0.5 border-b border-line/50 px-5 py-1.5 text-left text-[12px] hover:bg-muted/40", sel === r.id && "bg-muted")}>
                     <span className="tabular text-dim max-sm:order-5">{clock(r.t)}</span>
                     <span className={cx(mono, "truncate max-sm:order-1 max-sm:col-span-2")}>{r.asked}{r.model && r.model !== r.asked ? <span className="text-dim"> → {r.model}</span> : null}</span>
                     <span className="truncate text-dim max-sm:order-3">{r.caller}</span>
@@ -256,9 +257,11 @@ export function Requests() {
           )}
         </div>
       </div>
-      <div className="min-h-0 w-[440px] shrink-0 overflow-auto max-lg:w-full">
-        {sel === null ? <Empty>Pick a request to see its trace.</Empty> : <Trace id={sel} kept={all} />}
-      </div>
+      {sel !== null && (
+        <div className="min-h-0 w-[440px] shrink-0 overflow-auto border-l border-line max-lg:w-full max-lg:flex-1 max-lg:border-l-0 max-lg:border-t">
+          <Trace id={sel} kept={all} onClose={() => setSel(null)} />
+        </div>
+      )}
     </Card>
   );
 }

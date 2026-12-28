@@ -2,6 +2,7 @@
 import { ChevronRight, Link2, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 
+import { modelGroups } from "./groups.js";
 import type { UiData, Used } from "../observe/uidata.js";
 import { short } from "./count.js";
 import { Refs, refsOf, Value } from "./config.js";
@@ -229,7 +230,7 @@ export function Models() {
   const d = useStore((s) => s.data)!;
   const self = selfOf(d);
   const local = new Set(d.catalog);
-  const ids = [...new Set([...d.catalog, ...d.net.available])].sort();
+  const ids = [...new Set([...d.catalog, ...d.net.available])];
   const where = (m: string) => {
     const out: string[] = [];
     for (const b of self.backends ?? []) if ((b.serves ?? []).includes(m)) out.push(b.name);
@@ -240,8 +241,7 @@ export function Models() {
   const types = new Set(Object.values(d.flows ?? {}).flatMap((f) => f.inputs));
   const hosted = new Set((self.backends ?? []).filter((b) => b.cloud).flatMap((b) => b.serves ?? []));
   const state = (m: string): [Tone, string] =>
-    types.has(m) ? ["accent", "type"] : hosted.has(m) ? ["dim", "hosted"]
-    : d.net.readyNow.includes(m) ? ["ok", "warm"] : (d.net.unknownWarm ?? []).includes(m) ? ["dim", "unknown"] : ["info", "cold"];
+    d.net.readyNow.includes(m) ? ["ok", "warm"] : (d.net.unknownWarm ?? []).includes(m) ? ["dim", "unknown"] : ["dim", "cold"];
   const [busy, setBusy] = useState<string[]>([]);
   const act = (k: string, fn: () => Promise<void>): void => {
     if (busy.includes(k)) return;
@@ -251,53 +251,58 @@ export function Models() {
   return (
     <Card className="overflow-hidden">
       <table className="w-full text-left">
-        <thead className="border-b border-line bg-muted/50 text-[12px] [&_th]:first-letter:uppercase text-dim">
+        <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
           <tr>
-            <th className="px-4 py-2 font-medium">model</th>
+            <th className="px-5 py-2 font-medium">model</th>
             <th className="px-2 py-2 font-medium">state</th>
             <th className="px-2 py-2 font-medium">actions</th>
-            <th className="px-2 py-2 font-medium">served by</th>
-            <th className="px-2 py-2 font-medium">context</th>
-            <th className="px-2 py-2 font-medium">lent</th>
-            <th className="w-[34%] px-2 py-2 font-medium">note</th>
+            <th className="px-2 py-2 font-medium max-md:hidden">served by</th>
+            <th className="px-2 py-2 font-medium max-md:hidden">context</th>
+            <th className="px-2 py-2 font-medium max-md:hidden">lent</th>
+            <th className="w-[34%] px-2 max-md:hidden py-2 font-medium">note</th>
           </tr>
         </thead>
         <tbody>
-          {ids.map((m) => {
-            const [tone, word] = state(m);
-            const stats = self.stats?.[m];
-            const lent = d.configuredShare.includes(m);
-            const doing = busy.includes(`warm:${m}`) ? "warming…" : busy.includes(`evict:${m}`) ? "evicting…" : null;
-            return (
-              <tr key={m} className="border-b border-line/60 last:border-0 hover:bg-muted/40">
-                <td className={cx("px-4 py-2", mono)}>{m}</td>
-                <td className="px-2 py-2"><Pill tone={tone}>{word}</Pill></td>
-                <td className="px-2 py-2">
-                  {local.has(m) && !types.has(m) && !hosted.has(m) ? (
-                    <button disabled={doing !== null}
-                            onClick={() => {
-                              if (word === "warm" && !confirm(`Evict ${m}? It leaves the card and the next request for it pays the reload.`)) return;
-                              act(word === "warm" ? `evict:${m}` : `warm:${m}`, word === "warm" ? () => evict(m) : () => warm(m));
-                            }}
-                            className={cx("h-6 rounded-md border border-line px-2 text-[12px] hover:bg-muted hover:text-fg disabled:opacity-40", word === "warm" ? "text-dim" : "text-fg")}>
-                      {doing ?? (word === "warm" ? "evict" : "warm")}
-                    </button>
-                  ) : <span className="text-dim">—</span>}
-                </td>
-                <td className="px-2 py-2 text-dim">{types.has(m) ? "a routing rule" : where(m).join(", ")}</td>
-                <td className="tabular px-2 py-2 text-dim">{stats?.context ? `${Math.round(stats.context / 1024)}k` : "—"}</td>
-                <td className="px-2 py-2">
-                  {local.has(m) && !types.has(m) && !hosted.has(m)
-                    ? <span className="flex items-center gap-2">
-                        <Switch label={`lend ${m}`} on={lent} onChange={(on) => void control({ share: { [m]: on } }, on ? `lending ${m}` : `holding ${m}`)} />
-                        {lentOnlyTo(d, m).length > 0 && <span className="text-[12px] text-dim" title="lent by that peer's own list, on the Lending page">to {lentOnlyTo(d, m).join(", ")}</span>}
-                      </span>
-                    : <span className="text-dim">—</span>}
-                </td>
-                <td className="px-2 py-1">{local.has(m) ? <NoteCell model={m} note={stats?.note ?? ""} /> : null}</td>
-              </tr>
-            );
-          })}
+          {modelGroups(ids, types, hosted, local).map((g) => (
+            <Fragment key={g.title}>
+              <tr className="border-b border-line"><th colSpan={7} scope="colgroup" className="px-5 pb-1.5 pt-6 font-semibold">{g.title} <span className="font-normal text-dim">{g.ids.length}</span></th></tr>
+              {g.ids.map((m) => {
+                const [tone, word] = state(m);
+                const stats = self.stats?.[m];
+                const lent = d.configuredShare.includes(m);
+                const doing = busy.includes(`warm:${m}`) ? "warming…" : busy.includes(`evict:${m}`) ? "evicting…" : null;
+                return (
+                  <tr key={m} className="border-b border-line/60 last:border-0 hover:bg-muted/40">
+                    <td className={cx("px-5 py-2", mono)}>{m}</td>
+                    <td className="px-2 py-2">{!types.has(m) && !hosted.has(m) && <Pill tone={tone}>{word}</Pill>}</td>
+                    <td className="px-2 py-2">
+                      {local.has(m) && !types.has(m) && !hosted.has(m) ? (
+                        <button disabled={doing !== null}
+                                onClick={() => {
+                                  if (word === "warm" && !confirm(`Evict ${m}? It leaves the card and the next request for it pays the reload.`)) return;
+                                  act(word === "warm" ? `evict:${m}` : `warm:${m}`, word === "warm" ? () => evict(m) : () => warm(m));
+                                }}
+                                className={cx("h-6 rounded-md border border-line px-2 text-[12px] hover:bg-muted hover:text-fg disabled:opacity-40", word === "warm" ? "text-dim" : "text-fg")}>
+                          {doing ?? (word === "warm" ? "evict" : "warm")}
+                        </button>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-2 text-dim max-md:hidden">{types.has(m) ? "" : where(m).join(", ")}</td>
+                    <td className="tabular px-2 py-2 text-dim max-md:hidden">{stats?.context ? `${Math.round(stats.context / 1024)}k` : ""}</td>
+                    <td className="px-2 py-2 max-md:hidden">
+                      {local.has(m) && !types.has(m) && !hosted.has(m)
+                        ? <span className="flex items-center gap-2">
+                            <Switch label={`lend ${m}`} on={lent} onChange={(on) => void control({ share: { [m]: on } }, on ? `lending ${m}` : `holding ${m}`)} />
+                            {lentOnlyTo(d, m).length > 0 && <span className="text-[12px] text-dim" title="lent by that peer's own list, on the Lending page">to {lentOnlyTo(d, m).join(", ")}</span>}
+                          </span>
+                        : null}
+                    </td>
+                    <td className="px-2 py-1 max-md:hidden">{local.has(m) ? <NoteCell model={m} note={stats?.note ?? ""} /> : null}</td>
+                  </tr>
+                );
+              })}
+            </Fragment>
+          ))}
         </tbody>
       </table>
       {ids.length === 0 && <Empty>No models yet — backends report theirs once reachable.</Empty>}

@@ -55,7 +55,7 @@ export function Palette() {
   };
   return (
     <div className="fixed inset-0 z-50 flex justify-center bg-black/30 pt-[15vh]" onClick={() => setOpen(false)}>
-      <Card className="h-fit w-full max-w-lg overflow-hidden shadow-2xl">
+      <Card boxed className="h-fit w-full max-w-lg overflow-hidden shadow-2xl">
         <div onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center gap-2 border-b border-line px-3">
             <Search size={15} className="text-dim" />

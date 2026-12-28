@@ -276,15 +276,15 @@ export function Keys() {
       setTimeout(() => setCopied(false), 1500);
     } catch { /* the text stays selectable either way */ }
   };
-  const cell = "px-4 py-2";
+  const cell = "px-5 py-2";
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-line px-4 py-2.5">
+      <div className="border-b border-line px-5 py-2.5">
         <div className="font-medium">Keys</div>
         <div className="text-[12px] text-dim">Bearer keys for /v1 on this node. They live in hearth.yaml and a change takes effect at once; what is shown here is a label and a hash, never the secret. Days are UTC; tokens are the backend&rsquo;s own count where its answer carries one, and an estimate where it does not. A key&rsquo;s router and limits hold what it asks for through /v1, for clients that behave: with no models list of its own, it can still reach the rest of this node past them.</div>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-[940px] text-left">
-        <thead className="border-b border-line bg-muted/50 text-[12px] [&_th]:first-letter:uppercase text-dim">
+        <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
           <tr>
             <th className={cx(cell, "font-medium")}>label</th>
             <th className={cx(cell, "font-medium")}>id</th>
@@ -349,7 +349,7 @@ export function Keys() {
         </tbody>
       </table></div>
       {keys.length === 0 && <Empty>No keys yet. Without any, only this machine may call /v1.</Empty>}
-      <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="label" maxLength={40} aria-label="label for a new key"
                onKeyDown={(e) => { if (e.key === "Enter") void mint(); }}
                className="h-8 w-48 rounded-md border border-line bg-bg px-2 text-[12px] focus:border-accent focus:outline-none" />
@@ -364,7 +364,7 @@ export function Keys() {
         <span className="text-[12px] text-dim">it opens here, to set the rest</span>
       </div>
       {shown !== null && (
-        <div className="border-t border-line bg-muted/40 px-4 py-3">
+        <div className="border-t border-line bg-muted/40 px-5 py-3">
           <div className="text-[12px] text-dim">The {shown.rotated ? "new key" : "key"} for <b className="text-fg">{shown.label}</b> — shown once; after this it exists only in hearth.yaml.</div>
           <div className="mt-1.5 flex items-center gap-2">
             <code className={cx("flex-1 select-all overflow-x-auto whitespace-nowrap rounded-md border border-line bg-bg px-3 py-2", mono)}>{shown.key}</code>

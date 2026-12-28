@@ -48,13 +48,13 @@ export function Rail() {
     );
   }
   return (
-    <div className="flex w-64 shrink-0 flex-col border-r border-line bg-panel max-lg:hidden">
-        <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+    <div className="flex w-64 shrink-0 flex-col border-r border-line bg-bg max-lg:hidden">
+        <div className="flex items-center gap-2 border-b border-line py-2 pl-5 pr-3">
           <span className="text-[12px] font-medium first-letter:uppercase text-dim">recent requests</span>
           <button type="button" onClick={toggle} aria-label="hide recent requests" title="hide" className="ml-auto text-dim hover:text-fg"><ChevronsLeft size={14} /></button>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
-          {items.length === 0 && <p className="p-2 text-[12px] text-dim">Requests this node makes show here. Point at one to light up where it ran.</p>}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {items.length === 0 && <p className="px-5 py-3 text-[12px] text-dim">Requests this node makes show here. Point at one to light up where it ran.</p>}
           {items.map((i) => {
             const where = i.peer ? `the peer ${i.peer}` : i.backend ? i.backend : null;
             const to = target(i);
@@ -63,7 +63,7 @@ export function Rail() {
                    onMouseEnter={() => light(to)} onMouseLeave={() => light(null)} onFocus={() => light(to)} onBlur={() => light(null)}
                    onClick={() => { if (!i.live && i.id) openTrace(i.id); else if (to) select({ kind: to.startsWith("peer:") ? "peer" : "backend", id: to.slice(to.indexOf(":") + 1) }); }}
                    title={!i.live && i.id ? "point to light it up on the map, click for its trace" : to ? "point to light it up on the map, click for its settings" : undefined}
-                   className={cx("rounded-lg border bg-panel px-2.5 py-2 text-left text-[12px] enabled:hover:bg-muted focus-visible:outline-2 focus-visible:outline-accent", i.live ? "border-accent/50" : "border-line", i.ok === false && "border-bad/40")}>
+                   className={"border-b border-line py-2.5 pl-5 pr-3 text-left text-[12px] enabled:hover:bg-muted focus-visible:outline-2 -outline-offset-2 focus-visible:outline-accent"}>
                 <div className={cx("flex items-center gap-1.5 font-medium", mono)}>
                   <span aria-hidden className={cx("size-1.5 shrink-0 rounded-full", i.live ? "animate-pulse bg-accent" : i.ok === false ? "bg-bad" : "bg-ok")} />
                   <span className="truncate">{i.model}</span>

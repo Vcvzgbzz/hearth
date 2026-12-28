@@ -334,7 +334,7 @@ function Board({ sel, pick }: { sel: Sel | null; pick: Pick }) {
   const scale = boardSlots(tracks);
   const swatch = "inline-block h-2 w-3 shrink-0 rounded-[2px]";
   return (
-    <Card className="@container min-w-0 overflow-hidden">
+    <Card boxed className="@container min-w-0 overflow-hidden">
       <div className="divide-y divide-line py-1" role="group" aria-label="lanes, top goes first">
         {rows.map((r, i) => (
           <LaneButton key={r.name} row={r} tracks={tracks[i]!} scale={scale} on={same(sel, "lane", r.name)} onPick={() => pick({ kind: "lane", id: r.name })} />
@@ -611,7 +611,7 @@ function Tabs({ sel, pick }: { sel: Sel | null; pick: Pick }) {
   ];
   const shown = list.some((t) => t.id === tab) ? tab : "jobs";
   return (
-    <Card className="min-w-0 overflow-hidden">
+    <Card boxed className="min-w-0 overflow-hidden">
       <div role="tablist" aria-label="scheduler tables" className="flex overflow-x-auto px-2 shadow-[inset_0_-1px_0_var(--border)]">
         {list.map((t) => (
           <button key={t.id} type="button" role="tab" id={`sched-tab-${t.id}`} aria-selected={shown === t.id} aria-controls="sched-panel" onClick={() => setTab(t.id)}
@@ -668,7 +668,7 @@ function Page({ knobs, err }: { knobs: Knobs | null; err: string | null }) {
           <Board sel={sel} pick={setSel} />
           {/* Beside the board the inspector takes the board's height and scrolls, so a long one leaves no gap under the board. */}
           <div ref={insp} className="min-w-0 scroll-mt-28 xl:relative xl:min-h-[22rem] xl:self-stretch">
-            <Card className="overflow-y-auto px-4 py-3.5 xl:absolute xl:inset-0">
+            <Card boxed className="overflow-y-auto px-4 py-3.5 xl:absolute xl:inset-0">
               <InspectorFor key={sel === null ? "" : `${sel.kind}:${sel.id}`} sel={sel} pick={setSel} />
             </Card>
           </div>
@@ -683,6 +683,6 @@ function Page({ knobs, err }: { knobs: Knobs | null; err: string | null }) {
 export function Scheduler() {
   const { knobs, err } = useKnobsPage();
   const path = useStore((s) => s.data!.config.path);
-  if (!path) return <Card className="p-6 text-dim">This node was not loaded from a config file, so there is no scheduler setting to edit here.</Card>;
+  if (!path) return <Card boxed className="p-6 text-dim">This node was not loaded from a config file, so there is no scheduler setting to edit here.</Card>;
   return <Page knobs={knobs} err={err} />;
 }
