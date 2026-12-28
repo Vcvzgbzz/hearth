@@ -338,7 +338,8 @@ export default function App() {
   const [dark, toggleTheme] = useTheme();
   const [endpoints, setEndpoints] = useState(false);
   const here = useRef<HTMLButtonElement>(null);
-  useEffect(() => here.current?.scrollIntoView({ block: "nearest", inline: "center" }), [page]);
+  // In braces: a browser may answer a scroll with a promise, and React calls whatever an effect returns.
+  useEffect(() => { here.current?.scrollIntoView({ block: "nearest", inline: "center" }); }, [page]);
 
   useEffect(() => {
     // `go` has already moved the page and may have picked something on it since: only a page change that came from the address clears the selection.
