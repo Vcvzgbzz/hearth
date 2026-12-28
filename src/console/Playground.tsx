@@ -188,14 +188,14 @@ function PaneView({ i, types, models, faster }: { i: number; types: string[]; mo
   };
   return (
     <Card className="flex min-h-[260px] min-w-0 flex-col overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-line px-5 py-2">
         <span className="text-dim">asking for</span>
         <button type="button" aria-label="the name asked for" disabled={!cur} onClick={pick}
                 className={cx("flex h-8 items-center gap-1.5 rounded-lg border border-line bg-bg px-2.5 hover:bg-muted", mono)}>
           {cur ?? "nothing to ask for"}<ChevronDown size={12} className="text-dim" />
         </button>
       </div>
-      <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3"
+      <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-5 py-3"
            onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}>
         {p.msgs.length === 0 && <div className="m-auto text-dim">Ask something below.</div>}
         {p.msgs.map((m, k) => <Message key={k} m={m} faster={faster && k === p.msgs.length - 1} />)}
@@ -228,8 +228,8 @@ export function Playground() {
   };
   const field = "h-8 rounded-lg border border-line bg-bg px-2 text-[12px] focus:border-accent focus:outline-none";
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-2.5">
         <label className="flex items-center gap-2"><Switch on={compare} label="compare" onChange={(on) => usePlay.setState({ compare: on })} />compare</label>
         <button type="button" aria-expanded={showSystem} className="flex items-center gap-1 text-dim hover:text-fg" onClick={() => setShowSystem((v) => !v)}>
           system prompt{system.trim() ? " (set)" : ""}<ChevronDown size={12} className={cx("transition-transform", showSystem && "rotate-180")} />
@@ -248,13 +248,13 @@ export function Playground() {
       {showSystem && (
         <textarea aria-label="system prompt" rows={3} value={system} placeholder="a system prompt sent first to every pane"
                   onChange={(e) => usePlay.setState({ system: e.target.value })}
-                  className="rounded-lg border border-line bg-bg p-2 text-[14px] focus:border-accent focus:outline-none" />
+                  className="mx-5 my-3 rounded-lg border border-line bg-bg p-2 text-[14px] focus:border-accent focus:outline-none" />
       )}
-      <div className={cx("grid min-h-0 flex-1 gap-3 overflow-auto", compare && "lg:grid-cols-2")}>
+      <div className={cx("grid min-h-0 flex-1 overflow-auto", compare && "lg:grid-cols-2 lg:[&>*+*]:border-l")}>
         <PaneView i={0} types={types} models={models} faster={fast === 0} />
         {compare && <PaneView i={1} types={types} models={models} faster={fast === 1} />}
       </div>
-      <div className="flex items-end gap-2">
+      <div className="flex items-end gap-2 px-5 py-3">
         <textarea aria-label="message" rows={2} value={draft} placeholder={names.length ? "Message — Enter sends, Shift+Enter is a new line" : "This node serves nothing to chat with."}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }}

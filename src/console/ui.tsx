@@ -14,8 +14,9 @@ const TEXT: Record<Tone, string> = {
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-xl border border-line bg-panel", className)}>{children}</div>;
+/** A region of a page: its full width, on the page's own surface, a hairline under it. `boxed` is for one that floats alone. */
+export function Card({ children, className, boxed }: { children: ReactNode; className?: string; boxed?: boolean }) {
+  return <div className={cx(boxed ? "rounded-xl border border-line bg-panel" : "border-b border-line bg-bg", className)}>{children}</div>;
 }
 
 const DIALOG = { sm: "max-w-sm", md: "max-w-lg", lg: "max-h-[85vh] max-w-3xl", full: "h-[calc(100vh-3rem)] max-w-6xl" };

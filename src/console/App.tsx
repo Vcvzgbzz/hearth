@@ -1,5 +1,5 @@
 /** hearth console 2.0: a sidebar of pages over one live store, the topology first. */
-import { Activity as ActivityIcon, AlertTriangle, Boxes, CheckCircle2, FileCog, Flame, Globe, Handshake, BarChart3, KeyRound, ListOrdered, LogOut, Moon, Network, Puzzle, ScrollText, Split, Sun, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Flame, Globe, LogOut, Moon, Sun, XCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { strip, WINDOW_MS } from "./strip.js";
@@ -21,25 +21,16 @@ import { changes as configChanges, useConfig } from "./configStore.js";
 import { changes, useSched } from "./schedStore.js";
 import { Plugins } from "./Plugins.js";
 import { Routing } from "./Routing.js";
-import { MessageSquare } from "lucide-react";
 import { Playground } from "./Playground.js";
 import { Lending } from "./Lending.js";
 import { Topology } from "./Topology.js";
-import { Button, Card, cx, Dialog, Pill } from "./ui.js";
+import { Button, Card, cx, Dialog, mono, Pill } from "./ui.js";
 
-const PAGES: { id: Page; label: string; icon: typeof Network }[] = [
-  { id: "topology", label: "Topology", icon: Network },
-  { id: "routing", label: "Routing", icon: Split },
-  { id: "playground", label: "Playground", icon: MessageSquare },
-  { id: "plugins", label: "Plugins", icon: Puzzle },
-  { id: "models", label: "Models", icon: Boxes },
-  { id: "lending", label: "Lending", icon: Handshake },
-  { id: "keys", label: "Keys", icon: KeyRound },
-  { id: "usage", label: "Usage", icon: BarChart3 },
-  { id: "scheduler", label: "Scheduler", icon: ListOrdered },
-  { id: "logs", label: "Logs", icon: ScrollText },
-  { id: "requests", label: "Requests", icon: ActivityIcon },
-  { id: "config", label: "Config", icon: FileCog },
+const PAGES: { group: string; pages: { id: Page; label: string }[] }[] = [
+  { group: "Map", pages: [{ id: "topology", label: "Topology" }, { id: "routing", label: "Routing" }, { id: "playground", label: "Playground" }] },
+  { group: "Traffic", pages: [{ id: "requests", label: "Requests" }, { id: "logs", label: "Logs" }, { id: "usage", label: "Usage" }, { id: "scheduler", label: "Scheduler" }] },
+  { group: "Serving", pages: [{ id: "models", label: "Models" }, { id: "plugins", label: "Plugins" }, { id: "lending", label: "Lending" }, { id: "keys", label: "Keys" }] },
+  { group: "Node", pages: [{ id: "config", label: "Config" }] },
 ];
 
 function useTheme(): [boolean, () => void] {
@@ -117,10 +108,12 @@ function ConfigPill() {
   // The count leads the way back to the page that holds the edits: routing's first, since it is the map, then scheduler's.
   if (unsaved > 0 && !c.error) return <button onClick={() => go(routing > 0 ? "routing" : scheduler > 0 ? "scheduler" : "config")}><Pill tone="accent">{unsaved} unsaved</Pill></button>;
   const tone = c.error ? "bad" : c.restartPending.length ? "warn" : "ok";
-  const text = c.error ? "config does not load" : c.restartPending.length ? `restart to apply ${c.restartPending.length}` : c.path ? "saved" : "in memory";
+  // Saved and applied is how it should be, and says nothing.
+  if (tone === "ok" && c.path) return null;
+  const text = c.error ? "config does not load" : c.restartPending.length ? `restart to apply ${c.restartPending.length}` : "in memory";
   return (
     <span className="flex items-center gap-2">
-      <button className={cx(tone === "ok" && "max-sm:hidden")} onClick={() => go("config")} title={c.path ?? undefined}><Pill tone={tone}>{text}</Pill></button>
+      <button onClick={() => go("config")}><Pill tone={tone}>{text}</Pill></button>
       {!c.error && c.restartPending.length > 0 && (
         <button className="text-[12px] text-dim hover:text-fg" onClick={() => {
           if (confirm("Restart hearth? Running requests finish first, everyone is signed out, and it only comes back if systemd (or similar) restarts it.")) void restartNode();
@@ -316,7 +309,7 @@ function LoginCard() {
   };
   return (
     <div className="grid flex-1 place-items-center p-5">
-      <Card className="w-full max-w-sm p-5">
+      <Card boxed className="w-full max-w-sm p-5">
         <form onSubmit={submit}>
           <div className="flex items-center gap-2 text-base font-semibold">
             <Flame size={16} className="text-accent" />
@@ -385,6 +378,8 @@ export default function App() {
   const page = useStore((s) => s.page);
   const [dark, toggleTheme] = useTheme();
   const [endpoints, setEndpoints] = useState(false);
+  const here = useRef<HTMLButtonElement>(null);
+  useEffect(() => here.current?.scrollIntoView({ block: "nearest", inline: "center" }), [page]);
 
   useEffect(() => {
     // `go` has already moved the page and may have picked something on it since: only a page change that came from the address clears the selection.
@@ -397,39 +392,45 @@ export default function App() {
 
   const self = data?.net.nodes.find((n) => n.self);
   return (
-    <div className="flex h-full">
-      <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-nav px-3 py-4 max-md:w-14 max-md:px-2">
-        <div className="mb-6 flex items-center gap-2 px-2">
+    <div className="flex h-full max-md:flex-col">
+      {/* On a phone the pages are one row along the top, scrolled so the open one is in view. */}
+      <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-nav px-3 py-4 max-md:w-auto max-md:flex-row max-md:items-center max-md:overflow-x-auto max-md:border-b max-md:border-r-0 max-md:py-1.5">
+        <div className="mb-5 flex items-center gap-2 px-2 max-md:mb-0">
           {/* Hovering the flame stokes the whole hearth: the flame flickers and every smoke on the page glows and sparks. */}
           <span className="flame inline-flex" onPointerEnter={() => window.dispatchEvent(new Event("hearth-stoke"))}>
             <Flame size={18} className="text-accent" />
           </span>
           <span className="font-semibold tracking-tight max-md:hidden">hearth</span>
         </div>
-        {PAGES.map((p) => (
-          <button key={p.id} onClick={() => go(p.id)} aria-current={page === p.id ? "page" : undefined} aria-label={p.label} title={p.label}
-                  className={cx("mb-0.5 flex h-8 items-center gap-2.5 rounded-lg px-2 text-left transition-colors",
-                    page === p.id ? "bg-muted font-medium text-fg" : "text-dim hover:bg-muted/60 hover:text-fg")}>
-            <p.icon size={15} />
-            <span className="max-md:hidden">{p.label}</span>
-          </button>
+        {PAGES.map(({ group, pages }) => (
+          <div key={group} role="group" aria-label={group} className="mb-3.5 max-md:contents">
+            <div className="px-2 pb-1 text-[12px] text-dim max-md:hidden">{group}</div>
+            {pages.map((p) => (
+              <button key={p.id} ref={page === p.id ? here : undefined} onClick={() => go(p.id)} aria-current={page === p.id ? "page" : undefined}
+                      className={cx("mb-0.5 flex h-8 w-full items-center rounded-lg px-2 text-left transition-colors max-md:mb-0 max-md:h-11 max-md:w-auto max-md:shrink-0",
+                        page === p.id ? "bg-muted font-medium text-fg" : "text-dim hover:bg-muted/60 hover:text-fg")}>
+                {p.label}
+              </button>
+            ))}
+          </div>
         ))}
         {/* The maps have no smoke of their own, so beside them it rises in the sidebar's empty stretch, down to
             the bottom edge; the jump hint floats on it in a bubble of its own, so no text sits over the glyphs. */}
-        <div className="relative flex min-h-0 flex-1 flex-col justify-end">
+        <div className="relative flex min-h-0 flex-1 flex-col justify-end max-md:hidden">
           {(page === "topology" || page === "routing") && <NodeSmoke />}
-          <div className="relative mx-1 self-start rounded-lg border border-line bg-panel px-2 py-1 text-[12px] text-dim max-md:hidden">
+          <div className="relative mx-1 self-start rounded-lg border border-line bg-panel px-2 py-1 text-[12px] text-dim">
             <kbd className="rounded border border-line px-1">⌘K</kbd> to jump
           </div>
         </div>
       </nav>
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-5">
-          <span className="shrink-0 font-semibold">{self?.name ?? "…"}</span>
+          <h1 className="shrink-0 text-[20px] font-semibold tracking-tight">{PAGES.flatMap((g) => g.pages).find((p) => p.id === page)?.label}</h1>
+          <span className="shrink-0 text-dim max-sm:hidden">{self?.name ?? "…"}</span>
           {dead
             ? <span title="This node is not answering. The page shows what it last said, and keeps trying."><Pill tone="bad">unreachable</Pill></span>
-            : <span title={live ? "Updates are pushed as they happen." : polling ? "The live stream is not getting through, so the page asks every few seconds." : "Waiting for the live stream."} className={cx(live && "max-sm:hidden")}><Pill tone={live ? "ok" : "warn"} pulse={live}>{live ? "live" : polling ? "polling" : "reconnecting…"}</Pill></span>}
+            : !live && <span title={polling ? "The live stream is not getting through, so the page asks every few seconds." : "Waiting for the live stream."}><Pill tone="warn">{polling ? "polling" : "reconnecting…"}</Pill></span>}
           {data?.operator && <span className="max-sm:hidden"><Pill tone="ok">signed in as {data.operator}</Pill></span>}
           <div className="ml-2 min-w-0 flex-1 max-sm:ml-0"><Health /></div>
           <div className="flex shrink-0 items-center gap-3">
@@ -454,10 +455,12 @@ export default function App() {
         {/* Keyed by page, so walking to another page leaves a failed one behind. */}
         <Boundary key={page}>
         {!data ? (
-          <div className="grid flex-1 place-items-center text-dim">{dead ? "hearth is not answering" : "connecting…"}</div>
+          <div role="status" className="grid flex-1 place-items-center px-5 text-center text-dim">
+            {dead ? <p>hearth is not answering at <span className={cx(mono, "text-fg")}>{location.host}</span>. Still trying.</p> : <p>Connecting to hearth.</p>}
+          </div>
         ) : page === "topology" ? (
-          <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
-            <Activity />
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="border-b border-line px-5 py-3"><Activity /></div>
             <Card className="relative flex min-h-[420px] flex-1 overflow-hidden">
               {/* A panel sits beside the picture from xl up; narrower, it lies over the map's right side so the map keeps its width. */}
               <div className="relative min-w-0 flex-1"><Topology /></div>
@@ -465,7 +468,7 @@ export default function App() {
             </Card>
           </div>
         ) : page === "routing" ? (
-          <div className="flex min-h-0 flex-1 flex-col p-5">
+          <div className="flex min-h-0 flex-1 flex-col">
             <Card className="flex min-h-[420px] flex-1 flex-col overflow-hidden">
               <div className="flex min-h-0 flex-1">
                 {/* The strip stands over the map, not on it: nothing drawn is ever under it. */}
@@ -484,22 +487,22 @@ export default function App() {
               <TryStrip />
             </Card>
           </div>
-        ) : page === "playground" ? (<div className="flex min-h-0 flex-1 flex-col p-5"><Playground /></div>
+        ) : page === "playground" ? (<div className="flex min-h-0 flex-1 flex-col"><Playground /></div>
         ) : page === "logs" ? (
-          <div className="flex min-h-0 flex-1 flex-col p-5"><Logs /></div>
+          <div className="flex min-h-0 flex-1 flex-col"><Logs /></div>
         ) : page === "requests" ? (
-          <div className="flex min-h-0 flex-1 flex-col p-5"><Requests /></div>
+          <div className="flex min-h-0 flex-1 flex-col"><Requests /></div>
         ) : (
           // The smoke fills the page behind the cards and stays put while they scroll; Config is a form, read without it.
           <div className="relative flex min-h-0 flex-1 flex-col">
             {page !== "config" && <NodeSmoke />}
-            <div className="relative min-h-0 flex-1 overflow-auto p-5" data-smoke="floor">
+            <div className="relative min-h-0 flex-1 overflow-auto" data-smoke="floor">
               {page === "plugins" && <Plugins />}
               {page === "models" && <Models />}
               {page === "lending" && <Lending />}
               {page === "keys" && <Keys />}
               {page === "usage" && <Usage />}
-              {page === "scheduler" && <Scheduler />}
+              {page === "scheduler" && <div className="p-5"><Scheduler /></div>}
               {/* What has been published, and the way back to it, wherever the file is edited. */}
               {page === "config" && <Config versions={<VersionsHere />} />}
             </div>

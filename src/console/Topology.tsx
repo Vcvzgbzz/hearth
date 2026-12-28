@@ -898,7 +898,7 @@ export function Topology() {
   useEffect(() => setNodes((now) => held(laid.nodes, now, dragging.current)), [laid.nodes]);
 
   const strip = draft && (
-    <div className="relative z-10 mx-3 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-2 py-1.5 shadow-sm">
+    <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg px-5 py-2">
       {(["backends", "resources", "servers"] as const).map((k) => (
         <button key={k} type="button" className="flex h-8 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[12px] hover:bg-muted" onClick={() => setAdding(k)}>
           <Plus size={12} />{NEW[k]!.noun}
@@ -908,8 +908,6 @@ export function Topology() {
         <Plus size={12} />provider
       </button>
       <VersionsButton />
-      {/* The hint gives way to whatever the strip has to say, and takes only the room the buttons leave, so it never wraps them. */}
-      {!isDirty && waiting.length === 0 && <span className="min-w-0 flex-1 truncate text-[11px] text-dim max-xl:hidden">Click anything for its settings. Drag a backend onto hardware or to another place in it, hardware onto a machine, or a caller onto a router.</span>}
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {/* What is published but not running yet stays said until the restart that applies it. */}
         {waiting.length > 0 && !isDirty && (

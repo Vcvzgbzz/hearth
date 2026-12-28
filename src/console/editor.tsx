@@ -272,7 +272,7 @@ export function EditBar() {
   // With nothing to edit the map is still drawn, and says why it cannot be changed.
   if (!draft) {
     return (
-      <div className="relative z-10 mx-3 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-[12px] shadow-sm">
+      <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg px-5 py-2 text-[12px]">
         <span className={unread ? "text-warn" : "text-dim"}>{unread ?? "Reading hearth.yaml…"}</span>
         {unread && <span className="text-dim">Until then this is a picture of the routing in force.</span>}
         <div className="ml-auto"><Button onClick={() => void loadDraft()}>try again</Button></div>
@@ -282,7 +282,7 @@ export function EditBar() {
   const issues = problems(draft, facts() ?? undefined);
   return (
     <>
-      <div className="relative z-10 mx-3 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2 shadow-sm">
+      <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg px-5 py-2">
         {/* Which rulebook is on the map: the one everyone goes by, or a router some callers have to themselves. */}
         <button type="button" aria-label="the router being edited" title="which rulebook is on the map: the default one, or a router some callers have to themselves"
                 className={cx("flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[14px] hover:bg-muted", router === null ? "border-line bg-panel" : "border-accent bg-accent/10")}

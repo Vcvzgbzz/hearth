@@ -305,7 +305,7 @@ function Entry({ label, title, bad, onRemove, onRename, children }: {
   }
   return (
     // No overflow clipping: the add-setting menu drops out of the card.
-    <Card className={cx(bad && "border-bad")}>
+    <Card boxed className={cx(bad && "border-bad")}>
       <div className={cx("flex items-center gap-2 rounded-t-[inherit] bg-muted/40 px-3 py-1.5", open ? "border-b border-line" : "rounded-b-[inherit]")}>
         <button type="button" aria-expanded={open} aria-label={`${open ? "collapse" : "expand"} ${label}`} onClick={() => setOpen(!open)} className="text-dim hover:text-fg">
           <ChevronRight size={14} className={cx("transition-transform", open && "rotate-90")} />
@@ -730,10 +730,10 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
   const inline = err?.path ? document.getElementById(fid(err.path)) !== null : false;
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex h-full flex-col">
       {/* Changes made on the Topology page are a draft of their own until saved there; say so, since this page shows the file. */}
       {pending > 0 && (
-        <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <Card className="flex flex-wrap items-center gap-3 px-5 py-3">
           <Pill tone="accent">{pending} unsaved on Routing</Pill>
           <span className="text-dim">This page shows the file as saved. Changes you made on the Routing page are waiting there.</span>
           <Button onClick={() => go("routing")}>go to Routing</Button>
@@ -741,7 +741,7 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
       )}
       {/* A clean, applied file needs no banner: the nav says where it lives. */}
       {(status.error || status.restartPending.length > 0 || !status.path) && (
-        <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <Card className="flex flex-wrap items-center gap-3 px-5 py-3">
           {status.error ? <Pill tone="bad">does not load</Pill> : status.restartPending.length ? <Pill tone="warn">restart needed</Pill> : <Pill tone="ok">in memory</Pill>}
           {!status.path && <span className="text-dim">no config file — edits last until the node stops</span>}
           {status.restartPending.length > 0 && <span className="text-warn">restart hearth to apply: {status.restartPending.join(", ")}</span>}
@@ -749,8 +749,8 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
         </Card>
       )}
       {status.path && file && (
-        <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col">
-          <nav className="flex w-44 shrink-0 flex-col gap-0.5 max-md:w-full max-md:flex-row max-md:overflow-x-auto">
+        <div className="flex min-h-0 flex-1 max-md:flex-col">
+          <nav className="flex w-48 shrink-0 flex-col gap-0.5 border-r border-line px-3 py-3 max-md:w-full max-md:border-b max-md:border-r-0 max-md:flex-row max-md:overflow-x-auto">
             {[...SECTIONS.map((s) => ({ key: s.key, label: s.label })), { key: "yaml", label: "hearth.yaml" }].map((s) => (
               <button key={s.key} onClick={() => setTab(s.key)}
                       className={cx("flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-left", tab === s.key ? "bg-muted font-medium" : "text-dim hover:bg-muted/60 hover:text-fg",
@@ -760,7 +760,7 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
             ))}
             <div className="mt-auto truncate px-3 pt-3 text-[12px] text-dim max-md:hidden" title={status.path}>{status.path}</div>
           </nav>
-          <Card className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:min-h-[60vh]">
+          <Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-b-0 max-md:min-h-[60vh]">
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
               <div>
                 <div className="font-medium">{sec?.label ?? "hearth.yaml"}</div>

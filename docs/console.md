@@ -10,7 +10,12 @@ single response and still adds **nothing** to what `npm install` pulls down —
 the browser half is bundled from devDependencies and the package keeps its one
 runtime dependency.
 
-Eleven pages, and ⌘K (Ctrl+K) jumps between them and to anything on Topology:
+Twelve pages, grouped in the sidebar as Map, Traffic, Serving and Node; on a
+phone they are one row along the top. ⌘K (Ctrl+K) jumps between them and to
+anything on Topology. The header names the page and the node, and speaks up
+only when something is off: the live stream lost, a config not yet applied, a
+queue backed up.
+
 
 - **Topology**: this node, its backends, the hardware they share, and its peers,
   with requests drawn as they flow, over a strip of the last ten minutes. Click
@@ -56,11 +61,12 @@ Eleven pages, and ⌘K (Ctrl+K) jumps between them and to anything on Topology:
   `/manifest`, you wire its models and choose where it runs, and the entry is
   written after the usual review; it starts on the next restart. Code that
   runs inside hearth is added in the file by hand. See [Plugins](plugins.md).
-- **Models**: every model on one row: which nodes hold it, whether it is loaded
+- **Models**: every model on one row, grouped by who answers it (this machine, a
+  provider, a peer, or a routing rule): which nodes hold it, whether it is loaded
   anywhere, and whether you are lending it. `/network` is always one node's
   view; this is all of them at once. A model served here can be warmed or
   evicted from its row.
-- **Usage**: what the node has counted over 7 or 31 days (UTC), from `GET /usage`: tokens per day as a stacked bar chart, and a table of requests, failures, tokens, cached tokens, cost and share, by caller or by model; a row opens to its breakdown by the other.
+- **Usage**: what the node has counted over 7 or 31 days (UTC), from `GET /usage`: tokens per day as a stacked bar chart, and a table of requests, failures, tokens, cached tokens, cost and share, by caller or by model; a row opens to its breakdown by the other. What was lent and borrowed is charted under it, over the same days.
 - **Keys**: every api key by label, the router it goes by, its limits and expiry,
   what it used today and over 31 days, and when it last spoke to this node. Mint one (shown once), revoke one by its label, or rotate one: a new key for the same label, shown once, with the old one refused from then on.
   A key opens to set its router, its lane and its limits, and to list what its
@@ -110,13 +116,14 @@ Eleven pages, and ⌘K (Ctrl+K) jumps between them and to anything on Topology:
   the next restart. It is the page the former Queue page held, so an old `#queue`
   address opens it.
 - **Logs**: hearth's recent log lines as sentences, newest first, with a level
-  filter, a model filter, a search, and the raw fields a click away. A request
+  filter, a model filter, a search, and the raw fields a click away. Tick
+  **requests** to list each request among them; a request
   line has a **trace** link to that request on the Requests page.
 - **Requests**: the node's recent finished requests from `/ui/requests`, newest
   first and refreshed every few seconds, each with when it ended, the model asked
   for (and the one it ran as), the caller, where it ran (a backend, a peer, the
   cache, or refused), a bar of its wait and run, and whether it failed; filter by
-  a search, a model, a caller, or failures only. Click one for its **trace**: what
+  a search, a model, a caller, or failures only. Click one for its **trace** beside the list: what
   became of it in one line; a bar of its wait, its time to first byte and the
   rest of its run, with tokens in, out and cached and tokens per second; the rule
   lines that decided it, each in the words the Routing map uses and read from the
@@ -224,8 +231,8 @@ directly:
   model without pausing the rest, or lend one the file never listed. A model no
   backend here serves is refused — advertising it would 404 every request, and
   the peer's operator cannot tell that from a broken link.
-- **the Lending page**: the limits a new peer starts with, then one row per
-  peer with its own [limits](sharing.md#limits-per-peer) to change in place
+- **the Lending page**: one row per peer, over the limits a new peer starts
+  with. Each has its own [limits](sharing.md#limits-per-peer) to change in place
   (the models it may run, tokens a day, jobs at once, requests an hour), a
   switch that stops lending to it alone, what it used today, and what was lent
   and borrowed over the month kept. A peer's name opens its use by model and
