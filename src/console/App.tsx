@@ -51,7 +51,7 @@ function SeasonSwitch() {
   const preview = sw.state === "preview";
   return (
     <button onClick={click} aria-label={preview ? "end the holiday preview" : "seasonal touches"} aria-pressed={preview ? undefined : sw.state === "on"} title={title}
-            className={cx("hover:text-fg", sw.state === "off" ? "text-dim" : "text-accent")}>
+            className={cx("hover:text-fg", sw.state === "off" ? "text-dim" : "text-fg")}>
       <Sparkles size={16} />
     </button>
   );
