@@ -24,7 +24,7 @@ const BLOCKING: PluginStage[] = ["request", "routed", "parallel", "response"];
 
 const ms = (n: number) => (n < 1000 ? `${n} ms` : `${(n / 1000).toFixed(1)} s`);
 const routerName = (r: string) => (r === "default" ? "default router" : r);
-const CHIP = "rounded border px-1.5 text-[11px]";
+const CHIP = "rounded border px-1.5 text-[12px]";
 
 type Status = { tone: "bad" | "warn" | "dim" | "ok"; word: string };
 
@@ -106,7 +106,7 @@ export function LockedOpen() {
   );
 }
 
-const H = "text-[11px] font-medium uppercase tracking-wide text-dim";
+const H = "text-[12px] font-medium first-letter:uppercase text-dim";
 
 /** Show a line on the Routing map, in the rules of the router it belongs to. */
 const showLine = (router: string) => { go("routing"); showRouter(router === "default" ? null : router); };
@@ -122,11 +122,11 @@ function Panel({ p, pv, onClose, onWire, onFallback }: { p: PluginView; pv: Plug
   const st = statusOf(p, pv);
   return (
     <aside className="flex w-[26rem] shrink-0 flex-col self-start overflow-hidden rounded-xl border border-line bg-panel max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full max-lg:self-stretch max-lg:rounded-none">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-        <span className="text-[15px] font-semibold">{p.name}</span>
+      <div className="flex items-center gap-2 border-b border-line px-5 py-3">
+        <span className="text-[14px] font-semibold">{p.name}</span>
         {navigator.clipboard && <button className="text-dim hover:text-fg" aria-label="copy a link to this plugin" title="copy a link to this plugin" onClick={copyLink}><Link2 size={13} /></button>}
-        <span className="text-[11px]"><Tier p={p} /></span>
-        {p.locked && <span className="flex items-center gap-1 text-[11px] text-dim"><Lock size={11} />locked</span>}
+        <span className="text-[12px]"><Tier p={p} /></span>
+        {p.locked && <span className="flex items-center gap-1 text-[12px] text-dim"><Lock size={11} />locked</span>}
         <span className="ml-auto" />
         {p.state === "running" && !p.locked && (
           <span className="flex items-center gap-1.5 text-[12px] text-dim" title="pauses it everywhere until resumed or restarted">
@@ -136,7 +136,7 @@ function Panel({ p, pv, onClose, onWire, onFallback }: { p: PluginView; pv: Plug
         )}
         <button className="text-dim hover:text-fg" aria-label="close" onClick={onClose}><X size={16} /></button>
       </div>
-      <div className="flex max-h-[75vh] flex-col gap-4 overflow-auto px-4 py-3 text-[12px] max-lg:max-h-none max-lg:flex-1">
+      <div className="flex max-h-[75vh] flex-col gap-4 overflow-auto px-5 py-3 text-[12px] max-lg:max-h-none max-lg:flex-1">
         {!servesOnly(p) && <div className={cx(mono, "break-all text-dim")}>{p.use}</div>}
         {p.state === "failed" && <div className="rounded-md border border-bad/40 px-3 py-2 text-bad"><b>Did not start.</b> {p.error}<div className="mt-1 text-dim">hearth tries again when it restarts.</div></div>}
         {st.tone !== "ok" && p.state !== "failed" && <div className={cx("rounded-md border px-3 py-2", st.tone === "bad" ? "border-bad/40 text-bad" : st.tone === "warn" ? "border-warn/50 text-warn" : "border-line text-dim")}>{st.word}</div>}
@@ -240,7 +240,7 @@ function Panel({ p, pv, onClose, onWire, onFallback }: { p: PluginView; pv: Plug
         <section className="flex flex-col gap-1">
           <div className={H}>Numbers since hearth started</div>
           <table className="w-full text-left">
-            <thead className="text-[10px] uppercase tracking-wide text-dim">
+            <thead className="text-[12px] [&_th]:first-letter:uppercase text-dim">
               <tr><th className="py-1 font-medium">when</th><th className="font-medium">calls</th><th className="font-medium">errors</th><th className="font-medium">said no</th><th className="font-medium">p50</th><th className="font-medium">p95</th></tr>
             </thead>
             <tbody className="tabular">
@@ -267,7 +267,7 @@ function Panel({ p, pv, onClose, onWire, onFallback }: { p: PluginView; pv: Plug
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
-    <Card className="mx-auto max-w-2xl p-6 text-center">
+    <Card boxed className="mx-auto mt-10 max-w-2xl p-6 text-center">
       <div className="text-base font-semibold">Plugins read or change requests on their way to a model.</div>
       <p className="mx-auto mt-2 max-w-lg text-dim">Add one here, then put it on a line on the Routing map: the request goes in, the changed request comes out and carries on to the model. A plugin that needs models of its own, like an embedder, has slots you wire.</p>
       <div className="mx-auto mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[12px]">
@@ -339,17 +339,16 @@ export function Plugins() {
   const cols = "grid grid-cols-[minmax(0,1.2fr)_88px_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,1fr)] items-center gap-3 max-md:grid-cols-[minmax(0,1fr)_auto]";
 
   return (
-    <div className="flex items-start gap-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[15px] font-semibold">Plugins</h1>
+    <div className="flex items-start">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-bg px-5 py-2.5">
           <span className="text-[12px] text-dim">{pv.plugins.length} installed · {running} running{failed ? ` · ${failed} did not start` : ""}</span>
           <span className="ml-auto" />
           <Button tone="primary" onClick={() => setAdding(true)}>Add plugin</Button>
         </div>
 
         {pv.pending.length > 0 && (
-          <Card className="px-4 py-3 text-[12px]">
+          <Card className="px-5 py-3 text-[12px]">
             <div className={H}>Waiting for a restart</div>
             {pv.pending.map((c) => (
               <div key={c.name} className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -362,7 +361,7 @@ export function Plugins() {
         )}
 
         <Card className="overflow-hidden">
-          <div className={cx(cols, "border-b border-line px-4 py-2 text-[11px] uppercase tracking-wide text-dim")}>
+          <div className={cx(cols, "border-b border-line px-5 py-2 text-[12px] first-letter:uppercase text-dim")}>
             <span>Plugin</span><span className="max-md:hidden">Runs as</span><span className="max-md:hidden">Handles</span><span className="max-md:hidden">Needs</span><span className="max-md:hidden">Runs on</span><span className="max-md:text-right">Status</span>
           </div>
           {pv.plugins.map((p) => {
@@ -370,7 +369,7 @@ export function Plugins() {
             const needs = Object.entries(p.needs);
             return (
               <button key={p.name} onClick={() => pick(sel?.name === p.name ? null : p.name)} aria-pressed={sel?.name === p.name}
-                      className={cx(cols, "relative w-full border-b border-line/60 px-4 py-2.5 text-left text-[12px] last:border-0 hover:bg-muted/50", sel?.name === p.name && "bg-muted/60 before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded before:bg-accent")}>
+                      className={cx(cols, "relative w-full border-b border-line/60 px-5 py-2.5 text-left text-[12px] last:border-0 hover:bg-muted/50", sel?.name === p.name && "bg-muted/60 before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded before:bg-accent")}>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate font-medium">{p.name}</span>
                   {p.locked && <Lock size={11} className="shrink-0 text-dim" aria-label="locked" />}
@@ -392,7 +391,7 @@ export function Plugins() {
             );
           })}
         </Card>
-        <p className="text-[12px] text-dim">A plugin runs where it is placed: on a line of the Routing map, or on every line. In-process plugins run with hearth's own access; HTTP plugins are sent only what they read.</p>
+        <p className="w-fit bg-bg px-5 py-3 text-[12px] text-dim">A plugin runs where it is placed: on a line of the Routing map, or on every line. In-process plugins run with hearth's own access; HTTP plugins are sent only what they read.</p>
       </div>
       {sel && <Panel p={sel} pv={pv} onClose={() => pick(null)} onWire={(slot, model) => wire(sel.name, slot, model)} onFallback={(to) => fallBack(sel.name, to)} />}
       {adding && <AddPlugin onClose={() => setAdding(false)} />}

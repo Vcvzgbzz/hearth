@@ -186,7 +186,7 @@ function WhatChanges() {
       <Button onClick={open}>what would change?</Button>
       {shown && (
         <Dialog title="What would change" size="md" onClose={() => setShown(null)}>
-          <div className="space-y-2 overflow-auto px-4 py-3 text-[13px]">
+          <div className="space-y-2 overflow-auto px-4 py-3 text-[14px]">
             {shown.error ? <div className="text-bad">{shown.error}</div>
               : !got ? <div className="text-dim">Replaying recent requests…</div>
               : moved === 0 ? <div>All {got.considered} would go where they go now.</div>
@@ -272,7 +272,7 @@ export function EditBar() {
   // With nothing to edit the map is still drawn, and says why it cannot be changed.
   if (!draft) {
     return (
-      <div className="relative z-10 mx-3 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-[12px] shadow-sm">
+      <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg px-5 py-2 text-[12px]">
         <span className={unread ? "text-warn" : "text-dim"}>{unread ?? "Reading hearth.yaml…"}</span>
         {unread && <span className="text-dim">Until then this is a picture of the routing in force.</span>}
         <div className="ml-auto"><Button onClick={() => void loadDraft()}>try again</Button></div>
@@ -282,10 +282,10 @@ export function EditBar() {
   const issues = problems(draft, facts() ?? undefined);
   return (
     <>
-      <div className="relative z-10 mx-3 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2 shadow-sm">
+      <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg px-5 py-2">
         {/* Which rulebook is on the map: the one everyone goes by, or a router some callers have to themselves. */}
         <button type="button" aria-label="the router being edited" title="which rulebook is on the map: the default one, or a router some callers have to themselves"
-                className={cx("flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[13px] hover:bg-muted", router === null ? "border-line bg-panel" : "border-accent bg-accent/10")}
+                className={cx("flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[14px] hover:bg-muted", router === null ? "border-line bg-panel" : "border-accent bg-accent/10")}
                 onClick={(e) => choose(e, [
                   { label: "edit the rules of", head: true },
                   { label: "The default router", value: "show:", hint: usersOf(draft, null).length ? `used by ${usersOf(draft, null).map(said).join(", ")}` : "nobody uses it now", on: router === null },
@@ -315,11 +315,11 @@ export function EditBar() {
             </>
           );
         })()}
-        <button type="button" className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-[13px] hover:bg-muted"
+        <button type="button" className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-[14px] hover:bg-muted"
                 onClick={(e) => choose(e, ruleChoices(), (v) => startRule(v.slice(5)))}>
           <Plus size={13} />rule
         </button>
-        <button type="button" className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-[13px] hover:bg-muted"
+        <button type="button" className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-[14px] hover:bg-muted"
                 title="something a rule's line sets off beside sending the request on"
                 onClick={(e) => choose(e, ACTIONS.map((k) => ({ label: k.label, value: k.key, hint: k.hint })), (k) => setAdding(`actions:${k}`))}>
           <Zap size={13} />action
@@ -327,14 +327,14 @@ export function EditBar() {
         {arranged(draft) && <Button onClick={() => change(tidied)}>tidy up</Button>}
         <button type="button" aria-label="find a node" title="find a rule, an action, a name or a model on the map ( / )" className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 text-[12px] text-dim hover:bg-muted hover:text-fg"
                 onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openSearch(r.left, r.bottom + 4); }}>
-          <Search size={13} />find<kbd className="rounded border border-line px-1 text-[10px]">/</kbd>
+          <Search size={13} />find<kbd className="rounded border border-line px-1 text-[12px]">/</kbd>
         </button>
         <button type="button" aria-label="what the map shows" title="what the map shows" className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-panel text-dim hover:bg-muted hover:text-fg"
                 onClick={(e) => choose(e, legend(), () => {})}>
           <CircleHelp size={14} />
         </button>
         <VersionsButton />
-        {router === null && <span className="ml-2 truncate text-[11px] text-dim max-2xl:hidden">A draft: nothing changes until you publish. Right-click for more.</span>}
+        {router === null && <span className="ml-2 truncate text-[12px] text-dim max-2xl:hidden">A draft: nothing changes until you publish. Right-click for more.</span>}
         <div className="ml-auto flex items-center gap-2">
           {isDirty && <span className="flex items-center gap-1.5 text-[12px] text-accent"><span className="size-1.5 rounded-full bg-accent" />draft · {changes} {changes === 1 ? "change" : "changes"}</span>}
           <Button disabled={past.length === 0} onClick={undo}><Undo2 size={13} />undo</Button>
@@ -431,7 +431,7 @@ export function Picker() {
   // What the list offers: an adapter's own outlet offers the plugins it can sit in front of, not a model.
   const pluginPicks = out?.pluginOnly === true;
   const row = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-line/60";
-  const head = "px-2 pb-0.5 pt-2 text-[10px] uppercase tracking-wide text-dim";
+  const head = "px-2 pb-0.5 pt-2 text-[12px] first-letter:uppercase text-dim";
   return (
     <div className="fixed inset-0 z-40" onClick={() => pick(null)}>
       {/* Below what was clicked, or above it when there is no room below: never somewhere else. */}
@@ -471,9 +471,9 @@ export function Picker() {
               <div className={head}>{pluginDot ? "an adapter to a fallback" : "an adapter between the line and its plugin"}</div>
               <button className={row} title="a file, and the entry in hearth.yaml that names it: a trust: code plugin, read at startup"
                       onClick={() => { pick(null); useEdit.setState({ newAdapter: true }); }}>
-                <Plus size={12} className="shrink-0 text-dim" />A new adapter…<span className="ml-auto text-[11px] text-dim">a file, then a restart</span>
+                <Plus size={12} className="shrink-0 text-dim" />A new adapter…<span className="ml-auto text-[12px] text-dim">a file, then a restart</span>
               </button>
-              {adapters.length > 0 && <button className={cx(row, "font-medium")} onClick={() => setReuse(true)}>reuse adapter<span className="ml-auto text-[11px] text-dim">{adapters.length} ▸</span></button>}
+              {adapters.length > 0 && <button className={cx(row, "font-medium")} onClick={() => setReuse(true)}>reuse adapter<span className="ml-auto text-[12px] text-dim">{adapters.length} ▸</span></button>}
               <div className="mx-1 my-1 border-t border-line" />
             </>
           ))}
@@ -483,26 +483,26 @@ export function Picker() {
           {!ends && (
             <>
               {serving.length > 0 && <div className={head}>a plugin on this node</div>}
-              {serving.map((p) => <button key={p.name} className={cx(row, mono)} onClick={() => send({ kind: "plugin", plugin: p.name })}>{p.name}<span className="ml-auto rounded border border-line px-1 font-sans text-[10px] text-dim">{p.kind}</span></button>)}
+              {serving.map((p) => <button key={p.name} className={cx(row, mono)} onClick={() => send({ kind: "plugin", plugin: p.name })}>{p.name}<span className="ml-auto rounded border border-line px-1 font-sans text-[12px] text-dim">{p.kind}</span></button>)}
               {!pluginPicks && (hit("fastest of several") || hit("refuse it")) && <div className={head}>something other than one model</div>}
-              {!pluginPicks && hit("fastest of several") && <button className={row} onClick={() => send({ kind: "fastest", of: [{ kind: "model", model: models[0] ?? anyModel(draft) }, { kind: "model", model: models[1] ?? anyModel(draft) }] })}><span className="size-2 rounded-full bg-ok" />Fastest of several<span className="ml-auto text-[11px] text-dim">whichever starts soonest</span></button>}
-              {!pluginPicks && hit("refuse it") && <button className={row} onClick={() => send({ kind: "refuse", why: "nowhere to run this" })}><span className="size-2 rounded-full bg-bad" />Refuse it<span className="ml-auto text-[11px] text-dim">tell the caller why</span></button>}
+              {!pluginPicks && hit("fastest of several") && <button className={row} onClick={() => send({ kind: "fastest", of: [{ kind: "model", model: models[0] ?? anyModel(draft) }, { kind: "model", model: models[1] ?? anyModel(draft) }] })}><span className="size-2 rounded-full bg-ok" />Fastest of several<span className="ml-auto text-[12px] text-dim">whichever starts soonest</span></button>}
+              {!pluginPicks && hit("refuse it") && <button className={row} onClick={() => send({ kind: "refuse", why: "nowhere to run this" })}><span className="size-2 rounded-full bg-bad" />Refuse it<span className="ml-auto text-[12px] text-dim">tell the caller why</span></button>}
             </>
           )}
           {/* Leaving a name alone is a choice too, and the one most lines end on. */}
-          {own && !pluginPicks && hit("its own model") && <button className={row} onClick={() => send(entering.length === 1 ? { kind: "model", model: own } : { kind: "asked" })}><span className="size-2 rounded-full bg-info" />Its own model<span className="ml-auto text-[11px] text-dim">the default: {own}</span></button>}
+          {own && !pluginPicks && hit("its own model") && <button className={row} onClick={() => send(entering.length === 1 ? { kind: "model", model: own } : { kind: "asked" })}><span className="size-2 rounded-full bg-info" />Its own model<span className="ml-auto text-[12px] text-dim">the default: {own}</span></button>}
           {!pluginPicks && models.length > 0 && <div className={head}>a model on this node</div>}
           {!pluginPicks && models.map((m) => {
             const shut = chat && known?.kind(m) === "paths";
             const on = text(obj(obj(draft.models)[m]).backend) || Object.entries(obj(draft.backends)).find(([, b]) => list(obj(b).serves).includes(m) || (Array.isArray(obj(b).routes) ? (obj(b).routes as unknown[]) : []).some((r) => text(obj(r).model) === m))?.[0];
             const hw = on ? list(obj(obj(draft.backends)[on]).resources) : [];
-            return <button key={m} disabled={shut} title={shut ? `${m} is not a chat model, and this rule takes chat requests. To send it requests on its own path, open the rule and set "It takes" to that path.` : undefined} className={cx(row, mono, "disabled:opacity-40")} onClick={() => send({ kind: "model", model: m })}>{m}{shut ? <span className="ml-auto font-sans text-[10px] text-dim">not chat: set what the rule takes</span>
-              : hw.length > 0 && <span className="ml-auto shrink-0 font-sans text-[10px] uppercase text-dim" title={`runs on ${hw.join(", ")}, behind the ${on} backend`}>{hw.join(" · ")}</span>}</button>;
+            return <button key={m} disabled={shut} title={shut ? `${m} is not a chat model, and this rule takes chat requests. To send it requests on its own path, open the rule and set "It takes" to that path.` : undefined} className={cx(row, mono, "disabled:opacity-40")} onClick={() => send({ kind: "model", model: m })}>{m}{shut ? <span className="ml-auto font-sans text-[12px] text-dim">not chat: set what the rule takes</span>
+              : hw.length > 0 && <span className="ml-auto shrink-0 font-sans text-[12px] text-dim" title={`runs on ${hw.join(", ")}, behind the ${on} backend`}>{hw.join(" · ")}</span>}</button>;
           })}
           {!pluginPicks && peers.length > 0 && <div className={head}>a peer</div>}
           {!pluginPicks && peers.map(({ peer, model }) => model === null
-            ? <button key={peer} className={row} onClick={() => send({ kind: "peer", peer, model: null })}>{peer}<span className="ml-auto shrink-0 text-[11px] text-dim">whatever was asked for</span></button>
-            : <button key={`${peer}/${model}`} className={cx(row, mono)} onClick={() => send({ kind: "peer", peer, model })}><span className="truncate">{model}</span><span className="ml-auto shrink-0 font-sans text-[11px] text-dim">on {peer}</span></button>)}
+            ? <button key={peer} className={row} onClick={() => send({ kind: "peer", peer, model: null })}>{peer}<span className="ml-auto shrink-0 text-[12px] text-dim">whatever was asked for</span></button>
+            : <button key={`${peer}/${model}`} className={cx(row, mono)} onClick={() => send({ kind: "peer", peer, model })}><span className="truncate">{model}</span><span className="ml-auto shrink-0 font-sans text-[12px] text-dim">on {peer}</span></button>)}
           {!ends && flows.length > 0 && <div className={head}>another routing rule</div>}
           {!ends && flows.map((f) => <button key={f} className={cx(row, mono)} onClick={() => send({ kind: "flow", flow: f })}>{f}</button>)}
           </>)}
@@ -543,20 +543,20 @@ export function Menu() {
         <div className="menu-list max-h-[min(26rem,70vh)] overflow-auto">
           {make && (
             <button role="menuitem" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] text-accent hover:bg-line/60" onClick={() => { closeMenu(); make.make(typed); }}>
-              <Plus size={12} />{make.says} <span className={mono}>{typed}</span><span className="ml-auto text-[10px] text-dim">Enter</span>
+              <Plus size={12} />{make.says} <span className={mono}>{typed}</span><span className="ml-auto text-[12px] text-dim">Enter</span>
             </button>
           )}
           {!make && shown.length === 0 && !m.ask && <div className="px-2 py-1.5 text-[12px] text-dim">nothing by that name</div>}
           {shown.map((i, k) => i.head ? (
             i.label === "" ? <div key={k} className="mx-1 my-1 border-t border-line" />
-              : <div key={k} className="px-2 pb-0.5 pt-2 text-[10px] uppercase tracking-wide text-dim">{i.label}</div>
+              : <div key={k} className="px-2 pb-0.5 pt-2 text-[12px] first-letter:uppercase text-dim">{i.label}</div>
           ) : (
             i.still ? (
               <div key={k} className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[12px]">
                 {i.swatch && <span className="size-2.5 shrink-0 rounded-full" style={{ background: i.swatch }} />}
                 <span className="min-w-0 flex-1">
                   <span className="block">{i.label}</span>
-                  {i.hint && <span className="block whitespace-normal text-[11px] text-dim">{i.hint}</span>}
+                  {i.hint && <span className="block whitespace-normal text-[12px] text-dim">{i.hint}</span>}
                 </span>
               </div>
             ) :
@@ -567,9 +567,9 @@ export function Menu() {
               {/* What a choice is comes first and whole; what it means sits under it. */}
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{i.label}</span>
-                {i.hint && <span className="block whitespace-normal font-sans text-[11px] font-normal text-dim">{i.hint}</span>}
+                {i.hint && <span className="block whitespace-normal font-sans text-[12px] font-normal text-dim">{i.hint}</span>}
               </span>
-              {i.aside && <span className="shrink-0 pl-3 font-sans text-[11px] font-normal text-dim">{i.aside}</span>}
+              {i.aside && <span className="shrink-0 pl-3 font-sans text-[12px] font-normal text-dim">{i.aside}</span>}
               {i.on && <span className="shrink-0 text-accent">✓</span>}
             </button>
           ))}
@@ -752,7 +752,7 @@ function Lines({ name, flow, at }: { name: string; flow: Doc; /** The line it wa
   const from = (e: { clientX: number; clientY: number }, node: string, handle: string) => pick({ x: e.clientX, y: e.clientY, from: { node, handle } });
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-[11px] text-dim">Checked top to bottom. The first line that fits decides where the request goes.</div>
+      <div className="text-[12px] text-dim">Checked top to bottom. The first line that fits decides where the request goes.</div>
       {steps.map((r, i) => {
         const to = toOf(r.to);
         return (
@@ -806,7 +806,7 @@ function Lines({ name, flow, at }: { name: string; flow: Doc; /** The line it wa
               </label>
             )}
             {isObj(obj(r.when).idle) && obj(r.when).free === undefined && obj(r.when).warm === undefined && obj(r.when).ready === undefined && typeof r.max !== "number" && (
-              <div className="mt-2 text-[11px] text-dim">
+              <div className="mt-2 text-[12px] text-dim">
                 Idle is not the same as ready, and every request that arrives while it is idle goes there.{" "}
                 <button type="button" className="underline hover:text-fg" onClick={() => edit(i, (x) => ({ ...x, when: { ...obj(x.when), ready: true } }))}>Add "needs no swap"</button> so borrowing never pushes another model out, and set "at most" to cap how many it takes at once.
               </div>
@@ -826,7 +826,7 @@ function Lines({ name, flow, at }: { name: string; flow: Doc; /** The line it wa
               </button>
             </div>
             <details className="mt-2" open={isObj(r.params)}>
-              <summary className="cursor-pointer text-[11px] text-dim">request fields to set on the way (params)</summary>
+              <summary className="cursor-pointer text-[12px] text-dim">request fields to set on the way (params)</summary>
               <div className="border-l-2 border-line pl-3">
                 <Value name="params" v={obj(r.params)} path={["flows", name, "steps", i, "params"]} err={err} compact
                        onChange={(p) => edit(i, ({ params: _, ...x }) => (isObj(p) && Object.keys(p).length ? { ...x, params: p } : x))} />
@@ -898,7 +898,7 @@ export function EditRail() {
   const offered = [...new Set([...pending, ...mine, ...refsOf(draft, catalog).models])].filter((n) => n !== "*" && !gone.has(n));
   const name = (
         <div className="min-w-0 font-normal">
-          <div className="text-[11px] uppercase tracking-wide text-dim">{named.kind === "flow" ? "routing rule" : "action"}</div>
+          <div className="text-[12px] first-letter:uppercase text-dim">{named.kind === "flow" ? "routing rule" : "action"}</div>
           {isObj(entry)
             ? <input key={sel.id} aria-label="name" title="click to rename" defaultValue={sel.id} className={cx("w-full truncate rounded border border-transparent bg-transparent text-base font-semibold hover:border-line focus:border-accent focus:outline-none", mono)}
                      onBlur={(e) => { rename(named, e.target.value); e.target.value = sel.id; }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { e.stopPropagation(); e.currentTarget.value = sel.id; e.currentTarget.blur(); } }} />
@@ -947,7 +947,7 @@ export function EditRail() {
               </div>
               <div className="mb-1 text-[12px] font-medium">When a request asks for</div>
               <Names flow={sel.id} names={list(entry.inputs)} options={offered} />
-              {list(entry.inputs).length === 0 && <div className="mt-1 text-[11px] text-warn">Nothing reaches this rule yet. Add a type here, or drag a type's blue dot from the Router onto the rule.</div>}
+              {list(entry.inputs).length === 0 && <div className="mt-1 text-[12px] text-warn">Nothing reaches this rule yet. Add a type here, or drag a type's blue dot from the Router onto the rule.</div>}
               <div className="mb-1 mt-4 text-[12px] font-medium">decide where it goes</div>
               <Lines name={sel.id} flow={entry} at={opened?.line ?? null} />
             </>

@@ -65,10 +65,25 @@ const running = (html: string): number => html.match(/rounded-\[3px\][^"]*bg-acc
   assert.doesNotMatch(html, /aria-label="remove /, "nothing is offered that the draft would have to do");
   assert.doesNotMatch(html, /<input/, "and there is no field to type in");
   assert.equal(running(html), 2, "each running job fills a slot");
-  assert.match(html, /1 wait: the lane is at its ceiling/, "a lane says why its jobs wait, in the jobs table's words");
-  assert.match(html, /b 4 slots · top goes first/, "the legend counts the backend's slots from the frame");
-  // Only what the node itself knows is a tab: the file's tables need the file.
-  assert.deepEqual([...html.matchAll(/role="tab"[^>]*>([A-Za-z ]+)</g)].map((m) => m[1]), ["Jobs", "History"]);
+  assert.match(html, /1 wait: the lane is at its ceiling/, "a lane says why its jobs wait");
+  assert.match(html, />1 waiting</, "and how many");
+  assert.match(html, />the lane is at its ceiling</, "each job under it says why it waits");
+  assert.match(html, /b 4 slots/, "the legend counts the backend's slots from the frame");
+  // The views are there with no draft; the file's tables, under Settings, need the file.
+  assert.deepEqual([...html.matchAll(/role="tab"[^>]*>([A-Za-z ]+)</g)].map((m) => m[1]), ["Queue", "Settings", "History"]);
+}
+
+// --- a long lane lists its first jobs and says how many it left out --------------------------------
+{
+  const data = useStore.getInitialState().data as { q: { jobs: unknown[] } };
+  const { q } = data;
+  data.q = { jobs: [job("0", "batch", "running"), ...Array.from({ length: 8 }, (_, i) => job(`w${i}`, "batch", "queued", { caller: `c${i}`, position: i + 1, why: "slots" }))] };
+  const html = renderToString(React.createElement(Scheduler));
+  assert.match(html, /aria-expanded="false"[^>]*>3 more</, "nine jobs, six listed");
+  assert.match(html, />c4</);
+  assert.doesNotMatch(html, />c5</);
+  assert.match(html, />b is full</, "a full backend is named");
+  data.q = q;
 }
 
 // --- with a draft: the strip says what changed, and an unapplied ceiling is drawn faintly -----------

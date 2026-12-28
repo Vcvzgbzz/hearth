@@ -113,7 +113,7 @@ function Days({ lent, borrowed, days }: { lent: Record<string, number>; borrowed
         ))}
         <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="var(--border)" />
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-dim"><span>{days} days ago</span><span>today (UTC)</span></div>
+      <div className="mt-1 flex justify-between text-[12px] text-dim"><span>{days} days ago</span><span>today (UTC)</span></div>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function Machine({ peer }: { peer: string }) {
   const node = seen?.node ?? null;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line/60 pt-3 text-[12px]">
-      <span className="text-[11px] font-medium uppercase tracking-wide text-dim">machine</span>
+      <span className="text-[12px] font-medium first-letter:uppercase text-dim">machine</span>
       {bound !== null ? (
         <>
           <span>its token works only from tailnet machine <span className={mono}>{bound}</span>{node && node.id === bound ? <> ({node.name})</> : null}</span>
@@ -185,8 +185,8 @@ function Side({ tone, name, count, note, action, children }: { tone: "accent" | 
     <section className="border-t border-line/60 pt-4 first:border-0 first:pt-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span aria-hidden className={cx("size-2.5 rounded-sm", tone === "accent" ? "bg-accent" : "bg-info")} />
-        <h3 className="text-[11px] font-semibold uppercase tracking-wide">{name}</h3>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular text-dim">{count} {count === 1 ? "model" : "models"}</span>
+        <h3 className="text-[12px] font-semibold first-letter:uppercase">{name}</h3>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[12px] tabular text-dim">{count} {count === 1 ? "model" : "models"}</span>
         <span className="text-[12px] text-dim">{note}</span>
         {action && <div className="ml-auto flex items-center gap-1">{action}</div>}
       </div>
@@ -210,7 +210,7 @@ function Cols({ action }: { action?: boolean }) {
 function Head({ days, action }: { days: number; action?: boolean }) {
   const th = "px-2 py-2 font-medium";
   return (
-    <thead className="text-[11px] text-dim">
+    <thead className="text-[12px] text-dim">
       <tr className="border-b border-line/60">
         <th className="py-2 pr-2 font-medium">model</th>
         <th className={th}>tokens a day</th><th className={th}>jobs at once</th><th className={th}>req / hour</th>
@@ -347,7 +347,7 @@ function PeerDetail({ peer, lendable }: { peer: string; lendable: string[] }) {
     </span>
   );
   return (
-    <div ref={box} className="pb-2"><Card className="mt-4 p-5">
+    <div ref={box}><Card className="p-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-base font-semibold">{peer}</h2>
         {stat("bg-accent", "it ran here", tokens(row.lent.month))}
@@ -364,8 +364,8 @@ function PeerDetail({ peer, lendable }: { peer: string; lendable: string[] }) {
         {/* Drawn only once there is a day to draw, and keyed only for what it shows. */}
         {(lentDays || borrowedDays) && (
           <section className="border-t border-line/60 pt-4">
-            <div className="flex items-center gap-4 text-[11px] text-dim">
-              <span className="font-semibold uppercase tracking-wide text-fg">each day</span>
+            <div className="flex items-center gap-4 text-[12px] text-dim">
+              <span className="font-semibold first-letter:uppercase text-fg">each day</span>
               {lentDays && <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-sm bg-accent" />lent</span>}
               {borrowedDays && <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-sm bg-info" />borrowed</span>}
             </div>
@@ -546,7 +546,7 @@ export function Lending() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4 border-b border-line bg-bg px-5 py-2.5">
         <p className="flex-[1_1_320px] text-dim">
           {rows.length === 0 ? "No peers yet. Invite a friend's node, join theirs with a code they sent, or add one in Config, under peers."
             : `${rows.length} ${rows.length === 1 ? "peer" : "peers"}. Over the days kept they ran ${total((r) => r.lent.month)} tokens here and you ran ${total((r) => r.borrowed.month)} on theirs.`}
@@ -557,34 +557,17 @@ export function Lending() {
         <label className="flex items-center gap-2">borrowing <Switch label="borrowing" on={d.controls.borrowing} onChange={(on) => void flip({ borrowing: on }, on ? "borrowing resumed" : "borrowing paused")} /></label>
       </div>
 
-      <Card className="p-4">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <h2 className="text-[11px] font-medium uppercase tracking-wide text-dim">limits for a new peer</h2>
-          <span className="text-[12px] text-dim">what a peer is held to until it is given its own below</span>
-        </div>
-        <div className="mt-3 flex flex-wrap items-start gap-6">
-          <div><div className="mb-1 text-[12px] text-dim">may run</div><div className="flex min-h-8 items-center">
-            <Models all={lendable} lent={d.configuredShare} who="every peer" onToggle={(m, on) => void flip({ share: { [m]: on } }, on ? `lending ${m}` : `holding ${m}`)} /></div></div>
-          <div><div className="mb-1 text-[12px] text-dim">tokens a day, each model</div>
-            <Num label="tokens a day of each model, for every peer" min={0} none="no limit" value={defaults.tokensPerDay} className="w-32" onSave={(n) => void save(["lending", "tokensPerDay"], n, "saved")} /></div>
-          <div><div className="mb-1 text-[12px] text-dim">jobs at once, all models</div>
-            <Num label="jobs at once, for every peer" min={1} value={defaults.maxConcurrent} className="w-16" onSave={(n) => void save(["lending", "maxConcurrent"], n, "saved")} /></div>
-          <div><div className="mb-1 text-[12px] text-dim">requests an hour, each model</div>
-            <Num label="requests an hour, for every peer" min={1} value={defaults.rateLimit} className="w-20" onSave={(n) => void save(["lending", "rateLimit"], n, "saved")} /></div>
-        </div>
-      </Card>
-
       {rows.length > 0 && (
-        <Card className="mt-4 overflow-x-auto">
+        <Card className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left">
-            <thead className="border-b border-line bg-muted/50 text-[11px] uppercase tracking-wide text-dim">
+            <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
               <tr>
-                <th className="px-4 py-2 font-medium">peer</th>
+                <th className="px-5 py-2 font-medium">peer</th>
                 <th className={head}>lending to it</th>
                 <th className={head}>models</th>
                 <th className={head}>used today</th>
                 <th className={cx(head, "text-right")}>lent</th>
-                <th className="px-4 py-2 text-right font-medium">borrowed</th>
+                <th className="px-5 py-2 text-right font-medium">borrowed</th>
               </tr>
             </thead>
             <tbody>
@@ -595,7 +578,7 @@ export function Lending() {
                 const got = Object.keys(r.received ?? {}).length;
                 return (
                   <tr key={r.peer} className={cx("border-b border-line/60 align-top last:border-0", open === r.peer && "bg-accent/5")}>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-3">
                       <button type="button" aria-expanded={open === r.peer} title="the models lent and received, with their limits" onClick={() => setOpen(open === r.peer ? null : r.peer)}
                               className="inline-flex items-center gap-1 font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-accent">
                         <ChevronRight size={14} className={cx("text-dim transition-transform", open === r.peer && "rotate-90")} />{r.peer}
@@ -624,7 +607,7 @@ export function Lending() {
                     </td>
                     <td className="tabular px-2 py-3">{t === undefined ? <span className="text-dim">—</span> : short(tokens(r.lent.today))}</td>
                     <td className="tabular px-2 py-3 text-right" title={`${r.lent.month.requests} requests`}>{short(tokens(r.lent.month))}</td>
-                    <td className="tabular px-4 py-3 text-right" title={`${r.borrowed.month.requests} requests`}>{short(tokens(r.borrowed.month))}</td>
+                    <td className="tabular px-5 py-3 text-right" title={`${r.borrowed.month.requests} requests`}>{short(tokens(r.borrowed.month))}</td>
                   </tr>
                 );
               })}
@@ -634,6 +617,24 @@ export function Lending() {
       )}
 
       {open !== null && <PeerDetail peer={open} lendable={lendable} />}
+
+      <Card className="px-5 pb-5 pt-8">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <h2 className="text-[12px] font-medium first-letter:uppercase text-dim">limits for a new peer</h2>
+          <span className="text-[12px] text-dim">what a peer is held to until it is given its own</span>
+        </div>
+        <div className="mt-3 flex flex-wrap items-start gap-6">
+          <div><div className="mb-1 text-[12px] text-dim">may run</div><div className="flex min-h-8 items-center">
+            <Models all={lendable} lent={d.configuredShare} who="every peer" onToggle={(m, on) => void flip({ share: { [m]: on } }, on ? `lending ${m}` : `holding ${m}`)} /></div></div>
+          <div><div className="mb-1 text-[12px] text-dim">tokens a day, each model</div>
+            <Num label="tokens a day of each model, for every peer" min={0} none="no limit" value={defaults.tokensPerDay} className="w-32" onSave={(n) => void save(["lending", "tokensPerDay"], n, "saved")} /></div>
+          <div><div className="mb-1 text-[12px] text-dim">jobs at once, all models</div>
+            <Num label="jobs at once, for every peer" min={1} value={defaults.maxConcurrent} className="w-16" onSave={(n) => void save(["lending", "maxConcurrent"], n, "saved")} /></div>
+          <div><div className="mb-1 text-[12px] text-dim">requests an hour, each model</div>
+            <Num label="requests an hour, for every peer" min={1} value={defaults.rateLimit} className="w-20" onSave={(n) => void save(["lending", "rateLimit"], n, "saved")} /></div>
+        </div>
+      </Card>
+
       {pairing === "invite" && <Invite onClose={() => setPairing(null)} />}
       {pairing === "join" && <Join onClose={() => setPairing(null)} />}
       {changing?.how === "rename" && (

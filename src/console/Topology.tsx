@@ -13,10 +13,12 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type React
 
 import { Rail } from "./Rail.js";
 import type { Backend, Node as NetNode, Resource, UiData } from "../observe/uidata.js";
+import { along } from "./curve.js";
 import { NEW, NewDialog, Refs, refsOf, Review } from "./config.js";
 import { BAYS, bayRoom, callersIn, draftView, EVERYONE, list, movedBay, movedHardware, obj, ordered, put, routerFor, usersOf, withCaller, callerChoices, paneChoices, restacked, STACK, unstacked } from "./draft.js";
 import { change, chooseAt, dirty, edits, follow, loadDraft, redo, revert, review, showRouter, undo, useEdit, addRouter, askAt } from "./editStore.js";
 import { Menu, VersionsButton, openVersions } from "./editor.js";
+import { carried, kept } from "./keep.js";
 import { control, go, openPlugin, request, restartNode, select, toast, useStore, mintKey, revokeKey, rotateKey } from "./store.js";
 import { Button, cx, Dialog, Dot, type Tone } from "./ui.js";
 
@@ -34,7 +36,7 @@ const CardNode = memo(function CardNode({ data }: NodeProps<Node<Card>>) {
         <span className="text-dim">{data.icon}</span>
         <span className="truncate font-medium">{data.title}</span>
         <span className="ml-auto flex items-center gap-1.5">
-          {(data.tags ?? []).map((t) => <span key={t} className="rounded border border-dashed border-line px-1 text-[10px] uppercase text-dim">{t}</span>)}
+          {(data.tags ?? []).map((t) => <span key={t} className="rounded border border-dashed border-line px-1 text-[10px] text-dim">{t}</span>)}
           <span title={data.tip}><Dot tone={data.tone} pulse={data.busy} /></span>
         </span>
       </div>
@@ -76,7 +78,7 @@ type Bay = { label: string; own: boolean; /** It can be dragged to another place
 const BayNode = memo(function BayNode({ data }: NodeProps<Node<Bay>>) {
   return (
     <div className={cx("h-full w-full rounded-2xl border border-dashed", data.own ? "border-accent/50" : "border-info/50")}>
-      <div className="truncate px-2.5 pt-1.5 text-[10px] uppercase tracking-wide text-dim" title={data.moves ? "Drag the box to stand these somewhere else in the row" : undefined}>{data.label}</div>
+      <div className="truncate px-2.5 pt-1.5 text-[10px] first-letter:uppercase text-dim" title={data.moves ? "Drag the box to stand these somewhere else in the row" : undefined}>{data.label}</div>
       <Handle type="source" id="down" position={Position.Bottom} isConnectable={false} />
     </div>
   );
@@ -241,7 +243,7 @@ const GroupNode = memo(function GroupNode({ data }: NodeProps<Node<Group>>) {
       {data.up !== undefined && <Handle type="target" id="up" position={Position.Top} isConnectable={false} style={{ left: "auto", right: data.up, transform: "translate(50%, -50%)" }} />}
       <div className={cx("flex items-center gap-2 px-3 pt-2 text-[11px]", data.moves && "cursor-grab")} title={data.moves ? "Drag it onto another machine: what runs on it goes too" : undefined}>
         <span className={data.hot ? "text-ok" : "text-dim"}>{data.icon}</span>
-        <span className="font-semibold uppercase tracking-wide">{data.title}</span>
+        <span className="font-semibold">{data.title}</span>
         <span className="truncate text-dim" title={data.tip}>{data.sub}</span>
       </div>
       {data.chips && (
@@ -379,13 +381,12 @@ function pulsesFor(edge: string, jobs: string[], hop = 0, hops = hop): Pulse[] {
 /** One leg of a trip, placed by its start time so a remounted edge resumes it mid-flight. */
 function PulseDot({ path, color, reverse, t, first, last }: { path: string; color: string; reverse: boolean; t: number; first: boolean; last: boolean }) {
   const dot = useRef<SVGCircleElement>(null);
-  const track = useRef<SVGPathElement>(null);
   useLayoutEffect(() => {
     let raf = 0;
+    const at = along(path);
     const step = () => {
       const c = dot.current;
-      const p = track.current;
-      if (!c || !p) return;
+      if (!c || !at) return;
       const k = (Date.now() - t) / HOP_MS;
       if (k < 0) {
         raf = requestAnimationFrame(step);
@@ -397,21 +398,16 @@ function PulseDot({ path, color, reverse, t, first, last }: { path: string; colo
       }
       // Eased only where the whole trip starts and stops, so the dot runs through the nodes between.
       const e = first && last ? (1 - Math.cos(Math.PI * k)) / 2 : first ? 1 - Math.cos((Math.PI * k) / 2) : last ? Math.sin((Math.PI * k) / 2) : k;
-      const at = p.getPointAtLength((reverse ? 1 - e : e) * p.getTotalLength());
-      c.setAttribute("cx", String(at.x));
-      c.setAttribute("cy", String(at.y));
+      const here = at(reverse ? 1 - e : e);
+      c.setAttribute("cx", String(here.x));
+      c.setAttribute("cy", String(here.y));
       c.setAttribute("opacity", String(Math.min(1, first ? k / 0.08 : 1, last ? (1 - k) / 0.12 : 1)));
       raf = requestAnimationFrame(step);
     };
     step();
     return () => cancelAnimationFrame(raf);
   }, [path, t, reverse, first, last]);
-  return (
-    <g>
-      <path ref={track} d={path} fill="none" stroke="none" />
-      <circle ref={dot} r={3.5} fill={color} opacity={0} className="flow-dot" />
-    </g>
-  );
+  return <circle ref={dot} r={3.5} fill={color} opacity={0} className="flow-dot" />;
 }
 
 /** Requests as pulses that always finish their trip; the line stays lit while anything runs on it. */
@@ -823,14 +819,7 @@ function layout(d: UiData, sel: { kind: string; id: string } | null, who: Who = 
  * measured size carried over. A node handed back unmeasured is hidden until it is measured again,
  * which takes the keys away from anything being typed into inside it.
  */
-export const held = (fresh: Node[], now: Node[], dragging: string | null): Node[] => {
-  const was = new Map(now.map((n) => [n.id, n]));
-  return fresh.map((n) => {
-    const old = was.get(n.id);
-    if (!old) return n;
-    return { ...n, ...(old.measured ? { measured: old.measured } : {}), ...(n.id === dragging ? { position: old.position } : {}) };
-  });
-};
+export const held = (fresh: Node[], now: Node[], dragging: string | null): Node[] => carried(fresh, now, dragging);
 
 /** Arrive fitted, and never drawn too small to read: a big picture is panned across, not squinted at. `top` is what a strip over the picture covers. */
 export function arrive(rf: ReactFlowInstance, top = 84): void {
@@ -875,7 +864,10 @@ export function Topology() {
     callers: callersIn(draft).map((name) => { const at = routerFor(draft, name); return { name, router: at.router, follows: !at.own }; }),
     routers: Object.fromEntries(Object.entries(obj(draft.routers)).map(([name, r]) => [name, { users: usersOf(draft, name), strict: obj(r).strict === true }])),
   } : null), [draft?.routers, draft?.callers, draft?.apiKeys, draft?.servers]);
-  const laid = useMemo(() => layout(data, sel, who), [data.net, data.q.jobs, data.flows, data.layout, sel, who]);
+  const fresh = useMemo(() => layout(data, sel, who), [data.net, data.q.jobs, data.flows, data.layout, sel, who]);
+  // An update lays everything out again; what says what it said before stays the object it was, and is not drawn again.
+  const last = useRef(fresh);
+  const laid = useMemo(() => (last.current = { ...fresh, nodes: kept(fresh.nodes, last.current.nodes), edges: kept(fresh.edges, last.current.edges) }), [fresh]);
   /** Send a caller by the router chosen from its menu; a new router is named first, where the menu was. */
   const sendBy = (id: string, v: string, x: number, y: number): void => {
     if (v === "follow") follow(id);
@@ -903,10 +895,10 @@ export function Topology() {
   // A drag moves the node until it is let go; what the node reports meanwhile must not put it back.
   const [nodes, setNodes] = useState(laid.nodes);
   const dragging = useRef<string | null>(null);
-  useEffect(() => setNodes((now) => held(laid.nodes, now, dragging.current)), [laid]);
+  useEffect(() => setNodes((now) => held(laid.nodes, now, dragging.current)), [laid.nodes]);
 
   const strip = draft && (
-    <div className="relative z-10 mx-3 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel px-2 py-1.5 shadow-sm">
+    <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg px-5 py-2">
       {(["backends", "resources", "servers"] as const).map((k) => (
         <button key={k} type="button" className="flex h-8 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[12px] hover:bg-muted" onClick={() => setAdding(k)}>
           <Plus size={12} />{NEW[k]!.noun}
@@ -916,8 +908,6 @@ export function Topology() {
         <Plus size={12} />provider
       </button>
       <VersionsButton />
-      {/* The hint gives way to whatever the strip has to say, and takes only the room the buttons leave, so it never wraps them. */}
-      {!isDirty && waiting.length === 0 && <span className="min-w-0 flex-1 truncate text-[11px] text-dim max-xl:hidden">Click anything for its settings. Drag a backend onto hardware or to another place in it, hardware onto a machine, or a caller onto a router.</span>}
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {/* What is published but not running yet stays said until the restart that applies it. */}
         {waiting.length > 0 && !isDirty && (
