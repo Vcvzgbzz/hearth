@@ -1,45 +1,35 @@
-// The requests strip: a bar keeps its key and its place from one update to the next, and the strip slides as one.
+// The requests strip: what each column counts, that a request keeps its column as time passes, and what a picked stretch says.
 import assert from "node:assert/strict";
-import { strip, WINDOW_MS } from "../src/console/strip.js";
+import { columns, moment } from "../src/console/strip.js";
 
-const W = 1000, H = 48;
+// Ten columns of one second, ending at 10s.
 const calls = [
-  { t: 100_000, ms: 500, ok: true },
-  { t: 100_000, ms: 500, ok: true },
-  { t: 160_000, ms: 4000, ok: false },
-  { t: 400_000, ms: 1000, ok: true },
+  { t: 2500, ms: 1000, ok: true },
+  { t: 2600, ms: 100, ok: false },
+  { t: 9000, ms: 3000, ok: true },
 ];
-const base = 0;
-const a = strip(calls, 500_000, base, W, H);
+const depth = [{ t: 1500, queued: 2 }, { t: 5500, queued: 0 }];
+const a = columns(calls, depth, 10_000, 10_000, 10);
+assert.equal(a.each, 1000);
+assert.equal(a.end, 10_000);
+assert.deepEqual(a.done, [0, 0, 2, 0, 0, 0, 0, 0, 0, 1], "a request counts where it finished, and on an edge in the column that starts there");
+assert.deepEqual(a.failed, [0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+assert.deepEqual(a.running.map((x) => Math.round(x * 100) / 100), [0, 0.5, 0.6, 0, 0, 0, 1, 1, 1, 0], "running is the share of the column a request ran through");
+assert.deepEqual(a.waiting, [0, 2, 2, 2, 2, 0, 0, 0, 0, 0], "a reading holds until the next one");
 
-// what is in the window, and where: a bar's place on the page is its own x less the slide
-assert.equal(a.bars.length, 4);
-assert.equal(a.failed, 1);
-const page = (s: typeof a, i: number) => s.bars[i]!.x - s.slide;
-assert.ok(Math.abs(page(a, 3) - ((400_000 - (500_000 - WINDOW_MS)) / WINDOW_MS) * W) < 1e-6);
-// the longest call is the tallest bar, and none is shorter than 4
-assert.equal(a.bars[2]!.h, H - 4);
-assert.ok(a.bars.every((b) => b.h >= 4 && b.h <= H - 4));
-// two calls that ended in the same millisecond are two bars
-assert.equal(new Set(a.bars.map((b) => b.key)).size, 4);
+// Within a column nothing moves; a column later everything has moved by one.
+const same = columns(calls, depth, 9_200, 10_000, 10);
+assert.deepEqual(same, a);
+const next = columns(calls, depth, 10_100, 10_000, 10);
+assert.deepEqual(next.done.slice(0, 9), a.done.slice(1));
+assert.deepEqual(next.running.slice(0, 9), a.running.slice(1));
 
-// a second later, with one more call: every bar that was there is the same bar in the same place, and only the slide differs
-const later = strip([...calls, { t: 500_500, ms: 800, ok: true }], 501_000, base, W, H);
-for (const b of a.bars) assert.deepEqual(later.bars.find((x) => x.key === b.key), b);
-assert.equal(later.bars.length, 5);
-assert.ok(later.slide > a.slide);
-assert.ok(Math.abs((later.slide - a.slide) - (1000 / WINDOW_MS) * W) < 1e-6);
+// A request that ended before the window is gone, and one that started before it counts only for what is inside.
+assert.deepEqual(columns([{ t: 500, ms: 400, ok: true }], [], 20_000, 10_000, 10).done, new Array(10).fill(0));
+assert.equal(columns([{ t: 10_500, ms: 9_000, ok: true }], [], 20_000, 10_000, 10).running[0], 0.5);
 
-// a call that has left the window is gone, and the others are still where they were
-const gone = strip(calls, 100_000 + WINDOW_MS + 1, base, W, H);
-assert.deepEqual(gone.bars.map((b) => b.key), a.bars.slice(2).map((b) => b.key));
-assert.deepEqual(gone.bars[1], a.bars[3]);
-
-// a longer call than any before makes the others shorter: the heights are against the longest in the window
-const tall = strip([...calls, { t: 450_000, ms: 16_000, ok: true }], 500_000, base, W, H);
-assert.ok(tall.bars[2]!.h < a.bars[2]!.h);
-
-// nothing yet
-assert.deepEqual(strip([], 500_000, base, W, H), { slide: a.slide, bars: [], failed: 0 });
+// A picked stretch: its end is not in it, and what was waiting as it began counts.
+assert.deepEqual(moment(calls, depth, [2000, 9000]), { done: 2, failed: 1, waiting: 2, slowest: calls[0] });
+assert.deepEqual(moment(calls, depth, [6000, 7000]), { done: 0, failed: 0, waiting: 0, slowest: null });
 
 console.log("strip: ok");
