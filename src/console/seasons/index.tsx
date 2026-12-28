@@ -8,17 +8,23 @@ import type { JSX } from "react";
 
 import type { Holiday, Season } from "../season.js";
 import { christmas } from "./christmas.js";
+import { easter } from "./easter.js";
 import { halloween } from "./halloween.js";
 import { independence } from "./independence.js";
 import { newYear } from "./newYear.js";
 import { SMOKES } from "./smokes.js";
+import { stPatrick } from "./stPatrick.js";
 import { thanksgiving } from "./thanksgiving.js";
+import { valentine } from "./valentine.js";
 
 /** `Logo` sits on the sidebar's flame; `Map` is a layer over the Topology map, a child of its ReactFlow. */
 export type SeasonArt = { label: string; Logo?: () => JSX.Element; Map?: () => JSX.Element };
 
 export const SEASONS: Partial<Record<Holiday, SeasonArt>> = {
   "new-year": newYear,
+  valentine,
+  "st-patrick": stPatrick,
+  easter,
   independence,
   halloween,
   thanksgiving,
