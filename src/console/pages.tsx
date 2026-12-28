@@ -2,6 +2,7 @@
 import { ChevronRight, Link2, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 
+import { modelGroups } from "./groups.js";
 import type { UiData, Used } from "../observe/uidata.js";
 import { short } from "./count.js";
 import { Refs, refsOf, Value } from "./config.js";
@@ -98,7 +99,7 @@ export function Inspector() {
       <>
         <Row k="lending"><Switch label="lending" on={d.controls.lending} onChange={(on) => void control({ lending: on }, on ? "lending resumed" : "lending paused")} /></Row>
         <Row k="borrowing"><Switch label="borrowing" on={d.controls.borrowing} onChange={(on) => void control({ borrowing: on }, on ? "borrowing resumed" : "borrowing paused")} /></Row>
-        <p className="mt-2 text-[11px] text-dim">Pausing applies at once and is not written to the config; a restart clears it.</p>
+        <p className="mt-2 text-[12px] text-dim">Pausing applies at once and is not written to the config; a restart clears it.</p>
         <Row k="lent">{[...d.share, ...(live.controls.lending ? live.catalog.flatMap((m) => { const to = lentOnlyTo(live, m); return to.length ? [`${m} (to ${to.join(", ")})`] : []; }) : [])].join(", ") || "nothing"}</Row>
       </>
     );
@@ -150,7 +151,7 @@ export function Inspector() {
             {p.unmapped!.map((m) => (
               <div key={m} className="flex items-center gap-2">
                 <span className={mono}>{m}</span>
-                <button className="ml-auto text-[11px] text-accent hover:underline"
+                <button className="ml-auto text-[12px] text-accent hover:underline"
                         onClick={() => void control({ link: { peer: p.name, mine: m, theirs: m } }, `linked ${m}`)}>link</button>
               </div>
             ))}
@@ -177,12 +178,12 @@ export function Inspector() {
     <aside className={cx("shrink-0 overflow-auto border-l border-line bg-panel p-4 max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-10 max-xl:max-w-full max-xl:shadow-xl", isObj(entry) ? "w-[440px]" : "w-[340px]")}>
       <div className="mb-2 flex items-center">
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-dim">{sel.kind === "self" ? "this node" : sel.kind === "resource" ? "hardware" : sel.kind}{navigator.clipboard && <button className="hover:text-fg" aria-label="copy a link to this" title="copy a link to this" onClick={copyLink}><Link2 size={12} /></button>}</div>
+          <div className="flex items-center gap-1.5 text-[12px] first-letter:uppercase text-dim">{sel.kind === "self" ? "this node" : sel.kind === "resource" ? "hardware" : sel.kind}{navigator.clipboard && <button className="hover:text-fg" aria-label="copy a link to this" title="copy a link to this" onClick={copyLink}><Link2 size={12} /></button>}</div>
           <div className="text-base font-semibold">{title}</div>
         </div>
         {/* What it is doing is here; what it is set to is the same node's settings. */}
         {editable && sel.kind === "peer" && (
-          <button className="ml-auto rounded-md border border-line px-2 py-1 text-[11px] hover:bg-muted" onClick={() => go("config")}>settings</button>
+          <button className="ml-auto rounded-md border border-line px-2 py-1 text-[12px] hover:bg-muted" onClick={() => go("config")}>settings</button>
         )}
         {isObj(entry) && <button className="ml-auto text-dim hover:text-bad" aria-label={`delete ${sel.id}`} title="take this out of the draft" onClick={() => { change((x) => put(x, section!, sel.id, undefined)); select(null); }}><Trash2 size={15} /></button>}
         <button className={cx("text-dim hover:text-fg", !(isObj(entry) || (editable && sel.kind === "peer")) && "ml-auto")} aria-label="close" onClick={() => select(null)}><X size={16} /></button>
@@ -190,13 +191,13 @@ export function Inspector() {
       {body ?? <Empty>gone</Empty>}
       {/* What is above is what runs now; what is below is the file, which may be ahead of it. */}
       {section && live.config.restartPending.includes(section) && (
-        <div className="mt-3 rounded-md border border-warn/50 bg-warn/10 px-2 py-1.5 text-[11px] text-warn">Published changes to {section} are not running yet: what is shown above is what runs now, and restarting hearth applies the settings below.</div>
+        <div className="mt-3 rounded-md border border-warn/50 bg-warn/10 px-2 py-1.5 text-[12px] text-warn">Published changes to {section} are not running yet: what is shown above is what runs now, and restarting hearth applies the settings below.</div>
       )}
       {/* Its settings, as the Config page has them, changing the same draft. */}
       {isObj(entry) && draft && (
         <div className="mt-4 border-t border-line pt-3">
-          <div className="mb-1 text-[11px] uppercase tracking-wide text-dim">settings</div>
-          <div className="mb-2 text-[11px] text-dim">Changes join the draft. Most of these apply only after a restart, which the review says before anything is written.</div>
+          <div className="mb-1 text-[12px] first-letter:uppercase text-dim">settings</div>
+          <div className="mb-2 text-[12px] text-dim">Changes join the draft. Most of these apply only after a restart, which the review says before anything is written.</div>
           <Refs.Provider value={refsOf(draft, d.catalog ?? [])}>
             <Value name={sel.id} v={entry} path={[section!, sel.id]} err={err} compact onChange={(n) => change((x) => put(x, section!, sel.id, n))} />
           </Refs.Provider>
@@ -229,7 +230,7 @@ export function Models() {
   const d = useStore((s) => s.data)!;
   const self = selfOf(d);
   const local = new Set(d.catalog);
-  const ids = [...new Set([...d.catalog, ...d.net.available])].sort();
+  const ids = [...new Set([...d.catalog, ...d.net.available])];
   const where = (m: string) => {
     const out: string[] = [];
     for (const b of self.backends ?? []) if ((b.serves ?? []).includes(m)) out.push(b.name);
@@ -240,8 +241,7 @@ export function Models() {
   const types = new Set(Object.values(d.flows ?? {}).flatMap((f) => f.inputs));
   const hosted = new Set((self.backends ?? []).filter((b) => b.cloud).flatMap((b) => b.serves ?? []));
   const state = (m: string): [Tone, string] =>
-    types.has(m) ? ["accent", "type"] : hosted.has(m) ? ["dim", "hosted"]
-    : d.net.readyNow.includes(m) ? ["ok", "warm"] : (d.net.unknownWarm ?? []).includes(m) ? ["dim", "unknown"] : ["info", "cold"];
+    d.net.readyNow.includes(m) ? ["ok", "warm"] : (d.net.unknownWarm ?? []).includes(m) ? ["dim", "unknown"] : ["dim", "cold"];
   const [busy, setBusy] = useState<string[]>([]);
   const act = (k: string, fn: () => Promise<void>): void => {
     if (busy.includes(k)) return;
@@ -251,53 +251,58 @@ export function Models() {
   return (
     <Card className="overflow-hidden">
       <table className="w-full text-left">
-        <thead className="border-b border-line bg-muted/50 text-[11px] uppercase tracking-wide text-dim">
+        <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
           <tr>
-            <th className="px-4 py-2 font-medium">model</th>
+            <th className="px-5 py-2 font-medium">model</th>
             <th className="px-2 py-2 font-medium">state</th>
             <th className="px-2 py-2 font-medium">actions</th>
-            <th className="px-2 py-2 font-medium">served by</th>
-            <th className="px-2 py-2 font-medium">context</th>
-            <th className="px-2 py-2 font-medium">lent</th>
-            <th className="w-[34%] px-2 py-2 font-medium">note</th>
+            <th className="px-2 py-2 font-medium max-md:hidden">served by</th>
+            <th className="px-2 py-2 font-medium max-md:hidden">context</th>
+            <th className="px-2 py-2 font-medium max-md:hidden">lent</th>
+            <th className="w-[34%] px-2 max-md:hidden py-2 font-medium">note</th>
           </tr>
         </thead>
         <tbody>
-          {ids.map((m) => {
-            const [tone, word] = state(m);
-            const stats = self.stats?.[m];
-            const lent = d.configuredShare.includes(m);
-            const doing = busy.includes(`warm:${m}`) ? "warming…" : busy.includes(`evict:${m}`) ? "evicting…" : null;
-            return (
-              <tr key={m} className="border-b border-line/60 last:border-0 hover:bg-muted/40">
-                <td className={cx("px-4 py-2", mono)}>{m}</td>
-                <td className="px-2 py-2"><Pill tone={tone}>{word}</Pill></td>
-                <td className="px-2 py-2">
-                  {local.has(m) && !types.has(m) && !hosted.has(m) ? (
-                    <button disabled={doing !== null}
-                            onClick={() => {
-                              if (word === "warm" && !confirm(`Evict ${m}? It leaves the card and the next request for it pays the reload.`)) return;
-                              act(word === "warm" ? `evict:${m}` : `warm:${m}`, word === "warm" ? () => evict(m) : () => warm(m));
-                            }}
-                            className={cx("h-6 rounded-md border border-line px-2 text-[12px] hover:bg-muted hover:text-fg disabled:opacity-40", word === "warm" ? "text-dim" : "text-accent")}>
-                      {doing ?? (word === "warm" ? "evict" : "warm")}
-                    </button>
-                  ) : <span className="text-dim">—</span>}
-                </td>
-                <td className="px-2 py-2 text-dim">{types.has(m) ? "a routing rule" : where(m).join(", ")}</td>
-                <td className="tabular px-2 py-2 text-dim">{stats?.context ? `${Math.round(stats.context / 1024)}k` : "—"}</td>
-                <td className="px-2 py-2">
-                  {local.has(m) && !types.has(m) && !hosted.has(m)
-                    ? <span className="flex items-center gap-2">
-                        <Switch label={`lend ${m}`} on={lent} onChange={(on) => void control({ share: { [m]: on } }, on ? `lending ${m}` : `holding ${m}`)} />
-                        {lentOnlyTo(d, m).length > 0 && <span className="text-[12px] text-dim" title="lent by that peer's own list, on the Lending page">to {lentOnlyTo(d, m).join(", ")}</span>}
-                      </span>
-                    : <span className="text-dim">—</span>}
-                </td>
-                <td className="px-2 py-1">{local.has(m) ? <NoteCell model={m} note={stats?.note ?? ""} /> : null}</td>
-              </tr>
-            );
-          })}
+          {modelGroups(ids, types, hosted, local).map((g) => (
+            <Fragment key={g.title}>
+              <tr className="border-b border-line"><th colSpan={7} scope="colgroup" className="px-5 pb-1.5 pt-6 font-semibold">{g.title} <span className="font-normal text-dim">{g.ids.length}</span></th></tr>
+              {g.ids.map((m) => {
+                const [tone, word] = state(m);
+                const stats = self.stats?.[m];
+                const lent = d.configuredShare.includes(m);
+                const doing = busy.includes(`warm:${m}`) ? "warming…" : busy.includes(`evict:${m}`) ? "evicting…" : null;
+                return (
+                  <tr key={m} className="border-b border-line/60 last:border-0 hover:bg-muted/40">
+                    <td className={cx("px-5 py-2", mono)}>{m}</td>
+                    <td className="px-2 py-2">{!types.has(m) && !hosted.has(m) && <Pill tone={tone}>{word}</Pill>}</td>
+                    <td className="px-2 py-2">
+                      {local.has(m) && !types.has(m) && !hosted.has(m) ? (
+                        <button disabled={doing !== null}
+                                onClick={() => {
+                                  if (word === "warm" && !confirm(`Evict ${m}? It leaves the card and the next request for it pays the reload.`)) return;
+                                  act(word === "warm" ? `evict:${m}` : `warm:${m}`, word === "warm" ? () => evict(m) : () => warm(m));
+                                }}
+                                className={cx("h-6 rounded-md border border-line px-2 text-[12px] hover:bg-muted hover:text-fg disabled:opacity-40", word === "warm" ? "text-dim" : "text-fg")}>
+                          {doing ?? (word === "warm" ? "evict" : "warm")}
+                        </button>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-2 text-dim max-md:hidden">{types.has(m) ? "" : where(m).join(", ")}</td>
+                    <td className="tabular px-2 py-2 text-dim max-md:hidden">{stats?.context ? `${Math.round(stats.context / 1024)}k` : ""}</td>
+                    <td className="px-2 py-2 max-md:hidden">
+                      {local.has(m) && !types.has(m) && !hosted.has(m)
+                        ? <span className="flex items-center gap-2">
+                            <Switch label={`lend ${m}`} on={lent} onChange={(on) => void control({ share: { [m]: on } }, on ? `lending ${m}` : `holding ${m}`)} />
+                            {lentOnlyTo(d, m).length > 0 && <span className="text-[12px] text-dim" title="lent by that peer's own list, on the Lending page">to {lentOnlyTo(d, m).join(", ")}</span>}
+                          </span>
+                        : null}
+                    </td>
+                    <td className="px-2 py-1 max-md:hidden">{local.has(m) ? <NoteCell model={m} note={stats?.note ?? ""} /> : null}</td>
+                  </tr>
+                );
+              })}
+            </Fragment>
+          ))}
         </tbody>
       </table>
       {ids.length === 0 && <Empty>No models yet — backends report theirs once reachable.</Empty>}
@@ -420,7 +425,7 @@ function DayChart({ day }: { day: Day }) {
         })}
         <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} stroke="var(--border)" />
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-dim">{hours.map((h) => <span key={h}>{h ? `${h}h ago` : "now"}</span>)}</div>
+      <div className="mt-1 flex justify-between text-[12px] text-dim">{hours.map((h) => <span key={h}>{h ? `${h}h ago` : "now"}</span>)}</div>
     </div>
   );
 }
@@ -437,7 +442,7 @@ function CallsPanel({ calls }: { calls: Call[] }) {
   const max = Math.max(1, ...shown.map((c) => c.waitedMs + c.ms));
   return (
     <div className="max-h-80 overflow-y-auto pr-1">
-      <div className="sticky top-0 grid grid-cols-[88px_56px_1fr_70px] gap-2 bg-bg pb-1 text-[10px] uppercase text-dim">
+      <div className="sticky top-0 grid grid-cols-[88px_56px_1fr_70px] gap-2 bg-bg pb-1 text-[12px] text-dim">
         <span>time</span>
         <span>result</span>
         <span>waited, then ran</span>
@@ -458,14 +463,14 @@ function CallsPanel({ calls }: { calls: Call[] }) {
           </div>
         );
       })}
-      <p className="pt-1 text-[10px] text-dim">newest first, up to 40 · only the timing is kept; prompts and replies never pass through hearth</p>
+      <p className="pt-1 text-[12px] text-dim">newest first, up to 40 · only the timing is kept; prompts and replies never pass through hearth</p>
     </div>
   );
 }
 
 /**
  * Finished requests per model over the last ten minutes or the last day: how many, how long they
- * waited and ran. It is a tab of the Scheduler page, inside that page's card.
+ * waited and ran. It is a view of the Scheduler page.
  */
 export function History() {
   const [range, setRange] = useState<"10m" | "24h">("10m");
@@ -479,8 +484,8 @@ export function History() {
   const longest = Math.max(1, ...rows.map(([, cs]) => pct(cs.map((c) => c.waitedMs + c.ms), 95)));
   return (
     <div>
-      <div className="flex items-center gap-3 border-b border-line px-4 py-2">
-        <div className="mr-auto text-[11px] text-dim">Recent requests per model. The bar is p95 time: waiting, then running.</div>
+      <div className="flex items-center gap-3 border-b border-line px-5 py-2">
+        <div className="mr-auto text-[12px] text-dim">Recent requests per model. The bar is p95 time: waiting, then running.</div>
         <div role="group" aria-label="range" className="flex rounded-lg border border-line p-0.5 text-[12px]">
           {(["10m", "24h"] as const).map((r) => (
             <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}
@@ -493,8 +498,8 @@ export function History() {
       {range === "24h" && day && <DayChart day={day} />}
       <div className="overflow-x-auto">
       <table className="w-full text-left">
-        <thead className="border-b border-line text-[11px] text-dim">
-          <tr>{["model", "requests", "failed", "wait p50", "run p50", "run p95", ""].map((h) => <th key={h} className="whitespace-nowrap px-4 py-2 font-medium">{h}</th>)}</tr>
+        <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
+          <tr>{["model", "requests", "failed", "wait p50", "run p50", "run p95", ""].map((h) => <th key={h} className="whitespace-nowrap px-5 py-2 font-medium">{h}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map(([m, cs]) => {
@@ -504,7 +509,7 @@ export function History() {
             return (
               <Fragment key={m}>
                 <tr className={cx("border-b border-line/60 last:border-0", open === m && "bg-muted/40")}>
-                  <td className={cx("px-4 py-2", mono)}>
+                  <td className={cx("px-5 py-2", mono)}>
                     <span className="flex items-center gap-1.5">
                       <button type="button" onClick={() => setOpen(open === m ? null : m)} aria-label={`the individual calls for ${m}`}
                               className="rounded p-0.5 text-dim hover:bg-line/70 hover:text-fg">
@@ -513,12 +518,12 @@ export function History() {
                       {m}
                     </span>
                   </td>
-                <td className="tabular px-4 py-2">{cs.length}</td>
-                <td className={cx("tabular px-4 py-2", failed ? "text-bad" : "text-dim")}>{failed}</td>
-                <td className="tabular px-4 py-2 text-dim">{secs(pct(cs.map((c) => c.waitedMs), 50))}</td>
-                <td className="tabular px-4 py-2">{secs(pct(cs.map((c) => c.ms), 50))}</td>
-                <td className="tabular px-4 py-2">{secs(run95)}</td>
-                <td className="w-1/4 px-4 py-2">
+                <td className="tabular px-5 py-2">{cs.length}</td>
+                <td className={cx("tabular px-5 py-2", failed ? "text-bad" : "text-dim")}>{failed}</td>
+                <td className="tabular px-5 py-2 text-dim">{secs(pct(cs.map((c) => c.waitedMs), 50))}</td>
+                <td className="tabular px-5 py-2">{secs(pct(cs.map((c) => c.ms), 50))}</td>
+                <td className="tabular px-5 py-2">{secs(run95)}</td>
+                <td className="w-1/4 px-5 py-2">
                   <div className="flex h-1.5 overflow-hidden rounded-full bg-line">
                     <span className="bg-warn" style={{ width: `${(wait95 / longest) * 100}%` }} />
                     <span className="bg-accent" style={{ width: `${(run95 / longest) * 100}%` }} />
@@ -527,7 +532,7 @@ export function History() {
                 </tr>
                 {open === m && (
                   <tr className="border-b border-line/60 bg-bg/70">
-                    <td colSpan={7} className="px-4 py-2.5">
+                    <td colSpan={7} className="px-5 py-2.5">
                       <CallsPanel calls={cs} />
                     </td>
                   </tr>

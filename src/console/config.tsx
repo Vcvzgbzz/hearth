@@ -120,7 +120,7 @@ const tagOf = (f: Field): string =>
 function Hint({ f, quiet = false }: { f: Field; quiet?: boolean }) {
   const d = "def" in f ? f.def : undefined;
   const def = d === undefined ? null : f.type === "ms" && typeof d === "number" ? `${d} (${humanMs(d)})` : String(d);
-  return <div className={cx("mt-1 text-[11px] leading-4 text-dim", quiet && "hint hidden")}>{f.desc}{def !== null && <> Default <span className={mono}>{def}</span>.</>}</div>;
+  return <div className={cx("mt-1 text-[12px] leading-4 text-dim", quiet && "hint hidden")}>{f.desc}{def !== null && <> Default <span className={mono}>{def}</span>.</>}</div>;
 }
 
 /** A free list as chips: type and press Enter or comma to add; Backspace on an empty box removes the last. */
@@ -266,8 +266,8 @@ export function Value({ name, v, path, onChange, err, compact }: {
   return (
     <div className="min-w-0">
       <Scalar id={fid(path)} name={name} f={f} v={v} onChange={onChange} bad={bad} menu={compact} />
-      {bad && <div className="mt-1 text-[11px] text-bad">{err!.message}</div>}
-      {!bad && secretHint(name, v) && <div className="mt-1 text-[11px] text-warn">{secretHint(name, v)}</div>}
+      {bad && <div className="mt-1 text-[12px] text-bad">{err!.message}</div>}
+      {!bad && secretHint(name, v) && <div className="mt-1 text-[12px] text-warn">{secretHint(name, v)}</div>}
       {/* Always shown beside the map: one that comes and goes moves what is under the pointer. */}
       {f && <Hint f={f} quiet={!compact} />}
     </div>
@@ -299,13 +299,13 @@ function Entry({ label, title, bad, onRemove, onRename, children }: {
         <input aria-label={`rename ${label}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={rename}
                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setName(label); setWhy(null); } }}
                className={cx(mono, "min-w-0 max-w-xs flex-1 rounded-md border border-transparent bg-transparent px-1 py-0.5 font-medium hover:border-line focus:border-accent focus:outline-none")} />
-        {why && <span className="text-[11px] text-bad">{why}</span>}
+        {why && <span className="text-[12px] text-bad">{why}</span>}
       </span>
     );
   }
   return (
     // No overflow clipping: the add-setting menu drops out of the card.
-    <Card className={cx(bad && "border-bad")}>
+    <Card boxed className={cx(bad && "border-bad")}>
       <div className={cx("flex items-center gap-2 rounded-t-[inherit] bg-muted/40 px-3 py-1.5", open ? "border-b border-line" : "rounded-b-[inherit]")}>
         <button type="button" aria-expanded={open} aria-label={`${open ? "collapse" : "expand"} ${label}`} onClick={() => setOpen(!open)} className="text-dim hover:text-fg">
           <ChevronRight size={14} className={cx("transition-transform", open && "rotate-90")} />
@@ -450,7 +450,7 @@ function AddSetting({ scope, have, onAdd, onFind, compact }: {
     if (compact) {
       return (
         <button type="button" onClick={() => { setOpen(true); setHl(0); }}
-                className="inline-flex items-center gap-1 text-[11px] text-dim hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
+                className="inline-flex items-center gap-1 text-[12px] text-dim hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
           <Plus size={11} />setting
         </button>
       );
@@ -480,14 +480,14 @@ function AddSetting({ scope, have, onAdd, onFind, compact }: {
               onMouseDown={(e) => { e.preventDefault(); pick(o); }} onMouseEnter={() => setHl(i)}
               className={cx("cursor-pointer px-3 py-1.5", i === hl && "bg-muted")}>
             <div className="flex items-center gap-2">
-              <span className={mono}>{o.key}</span><span className="rounded bg-line/70 px-1 text-[10px] text-dim">{tagOf(o.f)}</span>
-              {o.set && <span className="ml-auto text-[10px] text-dim">set — go to it</span>}
+              <span className={mono}>{o.key}</span><span className="rounded bg-line/70 px-1 text-[12px] text-dim">{tagOf(o.f)}</span>
+              {o.set && <span className="ml-auto text-[12px] text-dim">set — go to it</span>}
             </div>
-            <div className="text-[11px] leading-4 text-dim">{o.f.desc}</div>
+            <div className="text-[12px] leading-4 text-dim">{o.f.desc}</div>
           </li>
         ))}
         {list.length === 0 && <li className="px-3 py-2 text-dim">no setting matches “{q}”</li>}
-        <li className="mt-1 border-t border-line px-3 pt-1.5 text-[11px] text-dim">anything else: the hearth.yaml tab</li>
+        <li className="mt-1 border-t border-line px-3 pt-1.5 text-[12px] text-dim">anything else: the hearth.yaml tab</li>
       </ul>
     </div>
   );
@@ -517,7 +517,7 @@ function AddPair({ path, have, onAdd }: { path: Path; have: Record<string, unkno
       <input aria-label={`its ${hint[1]}`} value={x} onChange={(e) => setX(e.target.value)} placeholder={hint[1]}
              className={cx(INPUT, mono, "w-56 border-dashed border-line")} />
       <Button disabled={!k.trim() || dup} onClick={add}><Plus size={12} />add</Button>
-      {dup && <span className="text-[11px] text-bad">{k.trim()} is already set</span>}
+      {dup && <span className="text-[12px] text-bad">{k.trim()} is already set</span>}
     </div>
   );
 }
@@ -586,7 +586,7 @@ export function NewDialog({ spec, taken, note, onClose, onCreate }: {
             );
           })}
           {problem && <div className="text-[12px] text-bad">{problem}</div>}
-          <div className="text-[11px] text-dim">{note ?? "Everything else is under “add setting” once it exists."} Nothing is written until you review it.</div>
+          <div className="text-[12px] text-dim">{note ?? "Everything else is under “add setting” once it exists."} Nothing is written until you review it.</div>
         </div>
         <div className="flex justify-end gap-2 border-t border-line px-4 py-3">
           <Button onClick={onClose}>cancel</Button>
@@ -730,10 +730,10 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
   const inline = err?.path ? document.getElementById(fid(err.path)) !== null : false;
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex h-full flex-col">
       {/* Changes made on the Topology page are a draft of their own until saved there; say so, since this page shows the file. */}
       {pending > 0 && (
-        <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <Card className="flex flex-wrap items-center gap-3 px-5 py-3">
           <Pill tone="accent">{pending} unsaved on Routing</Pill>
           <span className="text-dim">This page shows the file as saved. Changes you made on the Routing page are waiting there.</span>
           <Button onClick={() => go("routing")}>go to Routing</Button>
@@ -741,7 +741,7 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
       )}
       {/* A clean, applied file needs no banner: the nav says where it lives. */}
       {(status.error || status.restartPending.length > 0 || !status.path) && (
-        <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <Card className="flex flex-wrap items-center gap-3 px-5 py-3">
           {status.error ? <Pill tone="bad">does not load</Pill> : status.restartPending.length ? <Pill tone="warn">restart needed</Pill> : <Pill tone="ok">in memory</Pill>}
           {!status.path && <span className="text-dim">no config file — edits last until the node stops</span>}
           {status.restartPending.length > 0 && <span className="text-warn">restart hearth to apply: {status.restartPending.join(", ")}</span>}
@@ -749,8 +749,8 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
         </Card>
       )}
       {status.path && file && (
-        <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col">
-          <nav className="flex w-44 shrink-0 flex-col gap-0.5 max-md:w-full max-md:flex-row max-md:overflow-x-auto">
+        <div className="flex min-h-0 flex-1 max-md:flex-col">
+          <nav className="flex w-48 shrink-0 flex-col gap-0.5 border-r border-line px-3 py-3 max-md:w-full max-md:border-b max-md:border-r-0 max-md:flex-row max-md:overflow-x-auto">
             {[...SECTIONS.map((s) => ({ key: s.key, label: s.label })), { key: "yaml", label: "hearth.yaml" }].map((s) => (
               <button key={s.key} onClick={() => setTab(s.key)}
                       className={cx("flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-left", tab === s.key ? "bg-muted font-medium" : "text-dim hover:bg-muted/60 hover:text-fg",
@@ -758,13 +758,13 @@ export function Config({ versions }: { versions?: ReactNode } = {}) {
                 {s.label}{s.key in drafts && <span className="ml-auto size-1.5 rounded-full bg-accent" />}
               </button>
             ))}
-            <div className="mt-auto truncate px-3 pt-3 text-[11px] text-dim max-md:hidden" title={status.path}>{status.path}</div>
+            <div className="mt-auto truncate px-3 pt-3 text-[12px] text-dim max-md:hidden" title={status.path}>{status.path}</div>
           </nav>
-          <Card className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:min-h-[60vh]">
+          <Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-b-0 max-md:min-h-[60vh]">
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
               <div>
                 <div className="font-medium">{sec?.label ?? "hearth.yaml"}</div>
-                <div className="text-[11px] text-dim">{sec?.hint ?? "The whole file, comments and all. ⌘S reviews and saves."}</div>
+                <div className="text-[12px] text-dim">{sec?.hint ?? "The whole file, comments and all. ⌘S reviews and saves."}</div>
               </div>
               <div className="ml-auto flex gap-2">
                 {versions}
