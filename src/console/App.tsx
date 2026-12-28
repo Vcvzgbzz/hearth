@@ -1,6 +1,6 @@
 /** hearth console 2.0: a sidebar of pages over one live store, the topology first. */
-import { AlertTriangle, CheckCircle2, Flame, Globe, LogOut, Moon, Sun, XCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, Flame, Globe, LogOut, Moon, Sparkles, Sun, XCircle } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { Boundary } from "./Boundary.js";
 import { FireStrip } from "./FireStrip.js";
@@ -11,6 +11,9 @@ import { Replay, Requests } from "./Requests.js";
 import { Usage } from "./Usage.js";
 import { CanaryAlert, Inspector, KeyOnce, Models } from "./pages.js";
 import { Scheduler } from "./Scheduler.js";
+import { switchFor } from "./season.js";
+import { artOf, dressed } from "./seasons/index.js";
+import { setChoice, useChoice, useSeason, useToday } from "./seasonStore.js";
 import { NodeSmoke } from "./Smoke.js";
 import { Palette } from "./Palette.js";
 import type { UiData } from "../observe/uidata.js";
@@ -32,6 +35,27 @@ const PAGES: { group: string; pages: { id: Page; label: string }[] }[] = [
   { group: "Serving", pages: [{ id: "models", label: "Models" }, { id: "plugins", label: "Plugins" }, { id: "lending", label: "Lending" }, { id: "keys", label: "Keys" }] },
   { group: "Node", pages: [{ id: "config", label: "Config" }] },
 ];
+
+/** In the week of a holiday the console dresses for, or while one is held on as a preview: the seasonal touches, on or off. */
+function SeasonSwitch() {
+  const sw = switchFor(useChoice(), dressed(useToday()));
+  if (!sw) return null;
+  const title = sw.state === "preview" ? "previewing a holiday · click to end the preview"
+    : sw.state === "on" ? "seasonal touches are on · click to turn them off" : "seasonal touches are off · click to turn them on";
+  // The button goes when there is nothing left to switch; whoever got here by keyboard goes on from the control beside it.
+  const click = (e: MouseEvent<HTMLButtonElement>) => {
+    const button = e.currentTarget, beside = button.nextElementSibling, focused = document.activeElement === button;
+    setChoice(sw.next);
+    requestAnimationFrame(() => { if (focused && !button.isConnected && beside instanceof HTMLElement) beside.focus(); });
+  };
+  const preview = sw.state === "preview";
+  return (
+    <button onClick={click} aria-label={preview ? "end the holiday preview" : "seasonal touches"} aria-pressed={preview ? undefined : sw.state === "on"} title={title}
+            className={cx("hover:text-fg", sw.state === "off" ? "text-dim" : "text-fg")}>
+      <Sparkles size={16} />
+    </button>
+  );
+}
 
 function useTheme(): [boolean, () => void] {
   const saved = (() => { try { return localStorage.getItem("hearth.theme"); } catch { return null; } })();
@@ -336,6 +360,7 @@ export default function App() {
   const loginRequired = useStore((s) => s.loginRequired);
   const page = useStore((s) => s.page);
   const [dark, toggleTheme] = useTheme();
+  const Logo = artOf(useSeason())?.Logo;
   const [endpoints, setEndpoints] = useState(false);
   const here = useRef<HTMLButtonElement>(null);
   // In braces: a browser may answer a scroll with a promise, and React calls whatever an effect returns.
@@ -357,8 +382,9 @@ export default function App() {
       <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-nav px-3 py-4 max-md:w-auto max-md:flex-row max-md:items-center max-md:overflow-x-auto max-md:border-b max-md:border-r-0 max-md:py-1.5">
         <div className="mb-5 flex items-center gap-2 px-2 max-md:mb-0">
           {/* Hovering the flame stokes the whole hearth: the flame flickers and every smoke on the page glows and sparks. */}
-          <span className="flame inline-flex" onPointerEnter={() => window.dispatchEvent(new Event("hearth-stoke"))}>
+          <span className="flame relative inline-flex" onPointerEnter={() => window.dispatchEvent(new Event("hearth-stoke"))}>
             <Flame size={18} className="text-accent" />
+            {Logo && <Logo />}
           </span>
           <span className="font-semibold tracking-tight max-md:hidden">hearth</span>
         </div>
@@ -401,6 +427,7 @@ export default function App() {
               </button>
             )}
             <ConfigPill />
+            <SeasonSwitch />
             <button onClick={toggleTheme} aria-label="toggle theme" className="text-dim hover:text-fg">
               {dark ? <Sun size={16} /> : <Moon size={16} />}
             </button>

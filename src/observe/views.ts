@@ -130,6 +130,8 @@ export function createViews({ cfg, pool, peers, history, controls, config, share
       configuredShare: cfg.share,
       // Where every edit lands, and what is waiting on a restart; replaces the old pending-changes block.
       config: config.status(),
+      // The holidays the operator keeps.
+      holidays: [...cfg.holidays],
       catalog: pool.models.catalog(),
       // The canary's verdict per model. Present even when no canary is
       // configured, so the page can say "off" instead of drawing nothing.

@@ -493,6 +493,8 @@ export interface UiData {
   /** The known context window of each advertised id; a model whose window is not known is absent. */
   contexts?: Record<string, number>;
   config: ConfigStatus;
+  /** The holidays the page may dress for, by name; the operator has dropped the rest. */
+  holidays: string[];
   net: Net;
   q: { jobs: Job[]; capacity: Capacity };
   hist: Sample[];
