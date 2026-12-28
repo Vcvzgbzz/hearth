@@ -53,7 +53,8 @@ whether it may run, `routing/` says where, `queue/` says when, and `wire/` does 
   imports nothing, so any layer can throw one
 - `src/console/`: the React status page and config editor (built to `dist/`).
   The Lending page is `Lending.tsx`; the Keys page is `Keys.tsx`; the Usage page is `Usage.tsx` and its arithmetic `tally.ts`; the recent-requests rail beside the
-  Topology map is `Rail.tsx`; the Plugins page is
+  Topology map is `Rail.tsx`; where a dot is along one of the map's lines is `curve.ts`, and where each bar of the
+  header's strip of recent requests stands is `strip.ts`; which cards and lines an update leaves as they were is `keep.ts`; the Plugins page is
   `Plugins.tsx` and its Add plugin dialog `AddPlugin.tsx` (plugin blocks on the
   routing map are in `flowNodes.tsx`; plugins that serve an API are boxes under
   the router on the Topology map, in `Topology.tsx`); the Scheduler page is
