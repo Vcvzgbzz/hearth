@@ -72,8 +72,10 @@ queue backed up.
   evicted from its row.
 - **Usage**: what the node has counted over 7 or 31 days (UTC), from `GET /usage`: tokens per day as a stacked bar chart, and a table of requests, failures, tokens, cached tokens, cost and share, by caller or by model; a row opens to its breakdown by the other. What was lent and borrowed is charted under it, over the same days.
 - **Keys**: every api key by label, the router it goes by, its limits and expiry,
-  what it used today and over 31 days, and when it last spoke to this node. Mint one (shown once), revoke one by its label, or rotate one: a new key for the same label, shown once, with the old one refused from then on.
-  A key opens to set its router, its lane and its limits, and to list what its
+  what it used today or over 31 days, and when it last spoke to this node. **New key**
+  makes one, shown once. Under them is what was used without a key, by this machine and by peers.
+  A key opens to set its router, its lane and its limits, to revoke it or rotate it (a new
+  key for the same label, shown once, with the old one refused from then on), and to list what its
   router reaches with each model's use, what is running and waiting, and its own
   limits: dashed values are the key's, solid ones the model's own. What a key
   reaches is changed on the routing map. A limit on tokens shows only where tokens

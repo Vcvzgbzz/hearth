@@ -133,3 +133,15 @@ export const ago = (t: number) => {
   const s = Math.max(0, Math.round((Date.now() - t) / 1000));
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h`;
 };
+
+/** A few choices side by side, one of them on. */
+export function Segmented<T extends string | number>({ name, value, options, onChange }: { name: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={name} className="flex rounded-lg border border-line p-0.5 text-[12px]">
+      {options.map(([v, text]) => (
+        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
+                className={cx("rounded-md px-2.5 py-1", value === v ? "bg-muted font-medium" : "text-dim hover:text-fg")}>{text}</button>
+      ))}
+    </div>
+  );
+}
