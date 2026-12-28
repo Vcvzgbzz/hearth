@@ -18,8 +18,12 @@ queue backed up.
 
 
 - **Topology**: this node, its backends, the hardware they share, and its peers,
-  with requests drawn as they flow, over a strip of the last ten minutes. Click
-  anything for its details and controls. A **Router** under the node stands
+  with requests drawn as they flow, over the last ten minutes as a fire: a flame is
+  as tall as the requests that finished here at that moment and as hot as the
+  work running, a red dot at its foot is a failure, and what was waiting hangs
+  under the line. Point at it, or focus it and use the arrow keys, to read a
+  moment; **pause fire** holds it still, and the browser remembers. Click
+  anything on the map for its details and controls. A **Router** under the node stands
   between it and everything that can run a request, peers on one side and
   hardware on the other; it is the node the Routing page starts from, and a
   click opens that page. With callers wired to routers of their own, the node
@@ -166,7 +170,7 @@ A page that fails to draw shows the error in its place, with **try again** and
 usual. The error and where it happened go to the browser's console.
 
 Behind the Models, Keys, Lending and Scheduler pages a faint ASCII smoke rises,
-and beside the Topology and Routing maps it rises behind the sidebar instead,
+and beside the Routing map it rises behind the sidebar instead,
 thicker and quicker the more the node has queued and running. The load is a
 fire under it: coals along the bottom light the nearest wisps in the theme's
 fire colours, and embers rise off them, more the busier the node. The fire

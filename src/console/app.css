@@ -27,6 +27,8 @@
   --mcp: oklch(0.52 0.17 128);
   --api: oklch(0.55 0.2 280);
   --adapt: oklch(0.57 0.25 320);
+  /* The fire over the Topology map, coolest to hottest. */
+  --f0: #9a2f0c; --f1: #c2410c; --f2: #e0600f; --f3: #f08a1c;
 }
 .dark {
   --bg: oklch(0.235 0.006 230);
@@ -49,6 +51,7 @@
   --api: oklch(0.69 0.19 280);
   --adapt: oklch(0.74 0.22 320);
   --pick: oklch(0.74 0.11 200);
+  --f0: #a8421c; --f1: #e8642a; --f2: #ff9a52; --f3: #ffd9a0;
 }
 
 @theme inline {
