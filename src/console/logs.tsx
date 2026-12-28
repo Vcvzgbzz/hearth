@@ -80,7 +80,7 @@ export function Logs() {
   const [entries, setEntries] = useState<LogEntry[] | null>(null);
   const [persisted, setPersisted] = useState(true);
   const [level, setLevel] = useState<"all" | "warn" | "error">("all");
-  const [requests, setRequests] = useState(true);
+  const [requests, setRequests] = useState(false);
   const [model, setModel] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -111,10 +111,9 @@ export function Logs() {
 
   return (
     <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-2.5">
         <div className="mr-auto">
-          <div className="font-medium">Logs</div>
-          <div className="text-[11px] text-dim">
+          <div className="text-[12px] text-dim">
             The most recent lines, newest first.{persisted ? "" : " Kept in memory only: set historyFile to keep them across restarts."}
           </div>
         </div>
@@ -132,7 +131,7 @@ export function Logs() {
           {models.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
         <label className="flex items-center gap-1.5 text-[12px] text-dim">
-          <input type="checkbox" className="accent-accent" checked={requests} onChange={(e) => setRequests(e.target.checked)} />requests
+          <input type="checkbox" className="accent-primary" checked={requests} onChange={(e) => setRequests(e.target.checked)} />requests
         </label>
         <Button onClick={() => void downloadReport()}><Download size={13} />bug report</Button>
       </div>
@@ -142,25 +141,25 @@ export function Logs() {
             {shown.slice(0, 1000).map(({ e, i, text }) => (
               <li key={i} className="relative border-b border-line/50 last:border-0">
                 {e.msg === "request" && typeof e.fields.id === "string" && e.fields.id !== "" && (
-                  <button type="button" onClick={() => openTrace(e.fields.id as string)} className="absolute right-4 top-1.5 text-[12px] text-accent hover:underline">trace</button>
+                  <button type="button" onClick={() => openTrace(e.fields.id as string)} className="absolute right-5 top-1.5 text-[12px] text-accent hover:underline">trace</button>
                 )}
                 <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}
-                        className={cx("flex w-full items-start gap-3 px-4 py-1.5 text-left hover:bg-muted/40", e.msg === "request" && typeof e.fields.id === "string" && "pr-14")}>
+                        className={cx("flex w-full items-start gap-3 px-5 py-1.5 text-left hover:bg-muted/40", e.msg === "request" && typeof e.fields.id === "string" && "pr-14")}>
                   <ChevronRight size={12} className={cx("mt-1 shrink-0 text-dim transition-transform", open === i && "rotate-90")} />
                   <span className="tabular w-32 shrink-0 text-[12px] text-dim">{when(e.t)}</span>
-                  <span className={cx("min-w-0 flex-1 text-[13px]", e.level === "error" && "text-bad")}>
+                  <span className={cx("min-w-0 flex-1 text-[14px]", e.level === "error" && "text-bad")}>
                     {failed(e) && e.level === "info" ? <span className="mr-2"><Pill tone="warn">failed</Pill></span>
                       : e.level !== "info" && <span className="mr-2"><Pill tone={TONE[e.level]}>{e.level}</Pill></span>}{text}
                   </span>
                 </button>
                 {open === i && (
-                  <pre className={cx(mono, "mx-4 mb-2 ml-[10.5rem] overflow-auto rounded-md bg-muted/50 p-2 text-[11px] leading-4")}>
+                  <pre className={cx(mono, "mx-4 mb-2 ml-[10.5rem] overflow-auto rounded-md bg-muted/50 p-2 text-[12px] leading-4")}>
                     {JSON.stringify({ msg: e.msg, ...e.fields }, null, 2)}
                   </pre>
                 )}
               </li>
             ))}
-            {shown.length > 1000 && <li className="px-4 py-1.5 text-[12px] text-dim">showing the newest 1,000 of {shown.length.toLocaleString()}</li>}
+            {shown.length > 1000 && <li className="px-5 py-1.5 text-[12px] text-dim">showing the newest 1,000 of {shown.length.toLocaleString()}</li>}
           </ul>
         )}
       </div>

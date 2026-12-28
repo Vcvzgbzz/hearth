@@ -383,7 +383,7 @@ const doc = (): Record<string, unknown> => ({
   assert.equal(waitingOn(held[1]!, held), "next in line", "the job behind it starts now, since the held one is passed over");
   // A job the node names a reason for says that reason, and it wins over its place.
   const blocked = [queued("a0", "chat", "a", 0, { why: "slots" }), queued("a1", "chat", "a", 1)];
-  assert.equal(waitingOn(blocked[0]!, blocked), reasonText("slots"));
+  assert.equal(waitingOn(blocked[0]!, blocked), "a is full", "a full backend is named");
   // A running job is not waiting on anything.
   assert.equal(waitingOn(two[0]!, two), null);
 }
