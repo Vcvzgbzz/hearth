@@ -5,7 +5,7 @@ import { Fragment, useEffect, useState } from "react";
 import { money, short } from "./pages.js";
 import { request } from "./store.js";
 import { byDay, callerName, daysEnding, lendingBooks, lendingRows, tokens, topN, totalsBy, type Bar, type By, type Entry, type PeerDays, type Prices, type UsageSnapshot } from "./tally.js";
-import { Card, cx, Empty, mono } from "./ui.js";
+import { Card, cx, Empty, mono, Segmented } from "./ui.js";
 
 interface Loaded { usage: UsageSnapshot; prices: Prices }
 
@@ -167,17 +167,6 @@ function LendingCard({ peers, prices, days }: { peers: PeerDays[]; prices: Price
 }
 
 const label = (by: By, name: string): string => (by === "caller" ? callerName(name) : name);
-
-function Segmented<T extends string | number>({ name, value, options, onChange }: { name: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div role="group" aria-label={name} className="flex rounded-lg border border-line p-0.5 text-[12px]">
-      {options.map(([v, text]) => (
-        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
-                className={cx("rounded-md px-2.5 py-1", value === v ? "bg-muted font-medium" : "text-dim hover:text-fg")}>{text}</button>
-      ))}
-    </div>
-  );
-}
 
 /** Tokens per UTC day, stacked by the top names; one bar per day. */
 function Chart({ bars, names, by }: { bars: Bar[]; names: string[]; by: By }) {

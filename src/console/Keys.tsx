@@ -5,10 +5,10 @@ import { Fragment, useState } from "react";
 import { Menu } from "./editor.js";
 import { choose } from "./editStore.js";
 import { Num, Today } from "./Lending.js";
-import { money, short, UsedCell } from "./pages.js";
+import { money, short } from "./pages.js";
 import { doneWithKey, go, mintKey, revokeKey, rotateKey, updateKey, useLink, useStore } from "./store.js";
 import type { KeyModelRule, KeyRow, ReachEnd, Used } from "../observe/uidata.js";
-import { ago, Card, cx, Empty, mono } from "./ui.js";
+import { ago, Button, Card, cx, Empty, mono, Segmented } from "./ui.js";
 
 type Rule = NonNullable<KeyRow["rule"]>;
 
@@ -17,7 +17,7 @@ const NO_RULE: Rule = { expires: null, requestsPerMinute: 0, tokensPerDay: 0 };
 /** What bounds a key, in a few words; red once it has run out or run past its day. */
 function limitsOf(k: KeyRow) {
   const rule = k.rule;
-  if (!rule) return "—";
+  if (!rule) return "";
   const gone = rule.expires !== null && Date.now() >= rule.expires;
   const spent = (rule.tokensPerDay > 0 && (k.today?.in ?? 0) + (k.today?.out ?? 0) >= rule.tokensPerDay) || ((rule.dollarsPerDay ?? 0) > 0 && (k.today?.cost ?? 0) >= rule.dollarsPerDay!);
   const own = Object.keys(rule.models ?? {}).length;
@@ -30,7 +30,7 @@ function limitsOf(k: KeyRow) {
     rule.expires !== null ? `${gone ? "expired" : "until"} ${new Date(rule.expires - 1).toISOString().slice(0, 10)}` : null,
     own > 0 ? `${own} ${own === 1 ? "model" : "models"} with their own` : null,
   ].filter(Boolean);
-  if (parts.length === 0 && k.lane === null) return "—";
+  if (parts.length === 0 && k.lane === null) return "";
   return (
     <span className={gone || spent ? "text-bad" : undefined} title={spent ? "today's allowance is used up; it works again at midnight UTC" : undefined}>
       {k.lane !== null && <span className="mr-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[12px]">{k.lane}</span>}
@@ -72,7 +72,7 @@ function LastDay({ value, label, onSave }: { value: string; label: string; onSav
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div><div className="mb-1 whitespace-nowrap text-[12px] text-dim">{label}</div>{children}</div>;
+  return <div><div className="mb-1 whitespace-nowrap text-[12px] first-letter:uppercase text-dim">{label}</div>{children}</div>;
 }
 
 const pick = "inline-flex h-8 min-w-32 items-center justify-between gap-2 rounded-md border border-line bg-panel px-2 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent";
@@ -152,6 +152,11 @@ function KeyDetail({ k }: { k: KeyRow }) {
   const heading = "py-2 font-medium";
   return (
     <div className="px-5 pb-4 pt-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-dim">
+        <span className="mr-auto">Key id <span className={cx(mono, "text-fg")}>{k.id}</span></span>
+        <Button onClick={() => { if (confirm(`Rotate ${k.label}? Whatever uses the old key stops working until it is given the new one.`)) void rotateKey(k.label); }}>Rotate secret</Button>
+        <Button onClick={() => { if (confirm(`Revoke ${k.label}? It stops working straight away.`)) void revokeKey(k.label); }}><span className="text-bad">Revoke</span></Button>
+      </div>
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
         <Field label="goes by router">
           <button type="button" aria-label={`${k.label}: router`} className={cx(pick, mono)}
@@ -192,9 +197,9 @@ function KeyDetail({ k }: { k: KeyRow }) {
       {k.models !== null && k.models.length > 0 && (
         <p className="mt-3 text-[12px] text-dim">Also held in hearth.yaml to <span className={mono}>{k.models.join(", ")}</span>, and to chat. That list is changed in Config.</p>
       )}
+      {k.models === null && <p className="mt-3 text-[12px] text-dim">Its router and limits hold what it asks for through /v1. With no models list of its own, it can still reach the rest of this node past them.</p>}
       <div className="mt-4 border-t border-line/60 pt-3">
         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span aria-hidden className="size-2.5 rounded-sm bg-accent" />
           <h3 className="text-[12px] font-semibold first-letter:uppercase">what it reaches</h3>
           <span className="rounded-full bg-muted px-2 py-0.5 text-[12px] tabular text-dim">{reached.size} through {k.router}</span>
           <span className="text-[12px] text-dim"><span className="border-b border-dashed border-dim">dashed</span> values are the key's, solid ones the model's own</span>
@@ -209,7 +214,7 @@ function KeyDetail({ k }: { k: KeyRow }) {
         {reach.length === 0 ? <p className="text-dim">Its rulebook reaches nothing: whatever it asks for is refused.</p> : (
           <div className="overflow-x-auto"><table className="w-full min-w-[880px] max-w-[1060px] table-fixed text-left">
             <colgroup><col /><col className="w-[92px]" /><col className="w-[104px]" /><col className="w-[116px]" /><col className="w-[92px]" /><col className="w-[132px]" /><col className="w-[126px]" /><col className="w-[64px]" /></colgroup>
-            <thead className="text-[12px] text-dim">
+            <thead className="text-[12px] [&_th]:first-letter:uppercase text-dim">
               <tr className="border-b border-line/60">
                 <th className={cx(heading, "pr-2")}>model</th>
                 {["lane", "jobs at once", "tokens a day", "req / min", "running now", "used today"].map((h) => <th key={h} className={cx(heading, "px-2")}>{h}</th>)}
@@ -245,6 +250,23 @@ function KeyDetail({ k }: { k: KeyRow }) {
   );
 }
 
+/** Under this width a key's row is its name, its requests and when it was last seen. */
+const WIDE = "max-md:hidden";
+
+/** One span of use, a column for each number so rows compare straight down. */
+function UsedCells({ used }: { used: Used | undefined }) {
+  const c = "whitespace-nowrap px-5 py-2 text-right tabular";
+  if (!used || used.requests === 0) return <><td className={cx(c, "text-dim")}>0</td><td className={WIDE} /><td className={WIDE} /><td className={WIDE} /></>;
+  return (
+    <>
+      <td className={c}>{used.failed > 0 && <span className="mr-2 text-bad">{short(used.failed)} failed</span>}{short(used.requests)}</td>
+      <td className={cx(c, WIDE)}>{short(used.in)}</td>
+      <td className={cx(c, WIDE)}>{short(used.out)}</td>
+      <td className={cx(c, WIDE)}>{(used.cost ?? 0) > 0 ? money(used.cost!) : ""}</td>
+    </>
+  );
+}
+
 export function Keys() {
   const keys = useStore((s) => s.data!.keys ?? []);
   const others = useStore((s) => s.data!.others ?? []);
@@ -252,6 +274,8 @@ export function Keys() {
   const [open, setOpen] = useState<string | null>(null);
   useLink(open ? [open] : [], true, ([l]) => { if (keys.some((k) => k.label === l)) setOpen(l!); });
   const [label, setLabel] = useState("");
+  const [making, setMaking] = useState(false);
+  const [span, setSpan] = useState<"today" | "month">("today");
   const [router, setRouter] = useState("default");
   const shown = useStore((s) => s.fresh);
   const [copied, setCopied] = useState(false);
@@ -265,6 +289,7 @@ export function Keys() {
     if (key !== null) {
       setCopied(false);
       setLabel("");
+      setMaking(false);
       setRouter("default");
       setOpen(l);
     }
@@ -277,94 +302,31 @@ export function Keys() {
     } catch { /* the text stays selectable either way */ }
   };
   const cell = "px-5 py-2";
+  // A row wider than the columns on show would add empty ones and squeeze the rest.
+  const columns = matchMedia("(min-width: 768px)").matches ? 8 : 3;
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-line px-5 py-2.5">
-        <div className="font-medium">Keys</div>
-        <div className="text-[12px] text-dim">Bearer keys for /v1 on this node. They live in hearth.yaml and a change takes effect at once; what is shown here is a label and a hash, never the secret. Days are UTC; tokens are the backend&rsquo;s own count where its answer carries one, and an estimate where it does not. A key&rsquo;s router and limits hold what it asks for through /v1, for clients that behave: with no models list of its own, it can still reach the rest of this node past them.</div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-2.5">
+        <Segmented name="use shown" value={span} options={[["today", "Today"], ["month", "31 days"]]} onChange={setSpan} />
+        <span className="text-dim max-md:order-last max-md:w-full" title="Days are UTC. Tokens are the backend's own count where its answer carries one, and an estimate where it does not.">Changes take effect at once. A secret is shown only when it is made.</span>
+        <span className="ml-auto"><Button tone="primary" disabled={making} onClick={() => setMaking(true)}>New key</Button></span>
       </div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[940px] text-left">
-        <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
-          <tr>
-            <th className={cx(cell, "font-medium")}>label</th>
-            <th className={cx(cell, "font-medium")}>id</th>
-            <th className={cx(cell, "font-medium")}>router</th>
-            <th className={cx(cell, "font-medium")}>limits</th>
-            <th className={cx(cell, "font-medium")}>today</th>
-            <th className={cx(cell, "font-medium")}>31 days</th>
-            <th className={cx(cell, "text-right font-medium")}>last seen</th>
-            <th className="w-20" />
-          </tr>
-        </thead>
-        <tbody>
-          {keys.map((k) => {
-            const isOpen = open !== null && open === k.label;
-            const waiting = Object.values(k.now).reduce((n, m) => n + m.waiting, 0);
-            return (
-              <Fragment key={k.label || k.id}>
-                <tr className={cx("border-b border-line/60 last:border-0", isOpen && "bg-accent/5")}>
-                  <td className={cell}>
-                    {k.label === "" ? <span className="text-dim">unlabeled</span> : (
-                      <button type="button" aria-expanded={isOpen} title="its router, lane and limits" onClick={() => setOpen(isOpen ? null : k.label)}
-                              className="inline-flex items-center gap-1 font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-accent">
-                        <ChevronRight size={14} className={cx("text-dim transition-transform", isOpen && "rotate-90")} />{k.label}
-                      </button>
-                    )}
-                  </td>
-                  <td className={cx(cell, "text-dim", mono)}>{k.id}</td>
-                  <td className={cx(cell, mono, k.router === "default" && "text-dim")}>{k.router}</td>
-                  <td className={cx(cell, "text-dim")}>{limitsOf(k)}</td>
-                  <td className={cx(cell, "tabular")}><UsedCell used={k.today} />{waiting > 0 && <span className="whitespace-nowrap text-warn"> · {waiting} waiting</span>}</td>
-                  <td className={cx(cell, "tabular")}><UsedCell used={k.month} /></td>
-                  <td className={cx(cell, "tabular text-right", k.lastSeen === null ? "text-dim" : "text-fg")}>{k.lastSeen === null ? "never" : ago(k.lastSeen)}</td>
-                  <td className={cx(cell, "whitespace-nowrap text-right")}>
-                    <button disabled={busy || k.label === ""} title={k.label === "" ? "a key with no label is changed in the config file" : "a new secret for this key, shown once; the old one stops working straight away"}
-                            onClick={() => { if (confirm(`Rotate ${k.label}? Whatever uses the old key stops working until it is given the new one.`)) void rotateKey(k.label); }}
-                            className="mr-3 text-[12px] text-dim hover:text-fg hover:underline disabled:opacity-40">
-                      rotate
-                    </button>
-                    <button disabled={busy || k.label === ""} title={k.label === "" ? "a key with no label is removed in the config file" : undefined}
-                            onClick={() => { if (confirm(`Revoke ${k.label}? It stops working straight away.`)) void revokeKey(k.label); }}
-                            className="text-[12px] text-bad hover:underline disabled:opacity-40">
-                      revoke
-                    </button>
-                  </td>
-                </tr>
-                {isOpen && <tr className="border-b border-line last:border-0"><td colSpan={8} className="bg-accent/[0.03] p-0"><KeyDetail k={k} /></td></tr>}
-              </Fragment>
-            );
-          })}
-          {/* Whoever else used the node: this machine with no key, and peers. */}
-          {others.map((o) => (
-            <tr key={o.caller} className="border-b border-line/60 last:border-0">
-              <td className={cx(cell, "text-dim")}>{o.caller === "local" ? "this machine, no key" : o.caller.startsWith("peer:") ? `peer ${o.caller.slice(5)}` : o.caller}</td>
-              <td className={cx(cell, "text-dim")}>—</td>
-              <td className={cx(cell, "text-dim")}>—</td>
-              <td className={cx(cell, "text-dim")}>—</td>
-              <td className={cx(cell, "tabular")}><UsedCell used={o.today} /></td>
-              <td className={cx(cell, "tabular")}><UsedCell used={o.month} /></td>
-              <td className={cx(cell, "text-right text-dim")}>—</td><td />
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
-      {keys.length === 0 && <Empty>No keys yet. Without any, only this machine may call /v1.</Empty>}
-      <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="label" maxLength={40} aria-label="label for a new key"
-               onKeyDown={(e) => { if (e.key === "Enter") void mint(); }}
-               className="h-8 w-48 rounded-md border border-line bg-bg px-2 text-[12px] focus:border-accent focus:outline-none" />
-        <button type="button" aria-label="router for a new key" className={cx(pick, mono)}
-                onClick={(e) => choose(e, routers.map((r) => ({ label: r, value: r, mono: true, on: r === router })), setRouter)}>
-          {router}<ChevronDown size={12} className="text-dim" />
-        </button>
-        <button disabled={busy || label.trim() === ""} onClick={() => void mint()}
-                className="h-8 rounded-md bg-primary px-3 text-[12px] font-medium text-on-primary hover:opacity-85 disabled:bg-muted disabled:text-dim disabled:hover:opacity-100">
-          {busy ? "minting…" : "mint a key"}
-        </button>
-        <span className="text-[12px] text-dim">it opens here, to set the rest</span>
-      </div>
+      {making && (
+        <form className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3" onSubmit={(e) => { e.preventDefault(); void mint(); }}>
+          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="who or what it is for" maxLength={40} aria-label="label for a new key" autoFocus
+                 onKeyDown={(e) => { if (e.key === "Escape") setMaking(false); }}
+                 className="h-8 w-48 rounded-md border border-line bg-bg px-2 text-[12px] focus:border-accent focus:outline-none" />
+          <button type="button" aria-label="router for a new key" className={cx(pick, mono)}
+                  onClick={(e) => choose(e, routers.map((r) => ({ label: r, value: r, mono: true, on: r === router })), setRouter)}>
+            {router}<ChevronDown size={12} className="text-dim" />
+          </button>
+          <Button type="submit" tone="primary" disabled={busy || label.trim() === ""}>{busy ? "Creating…" : "Create key"}</Button>
+          <Button onClick={() => setMaking(false)}>Cancel</Button>
+          <span className="text-[12px] text-dim">Its lane and limits are set once it exists.</span>
+        </form>
+      )}
       {shown !== null && (
-        <div className="border-t border-line bg-muted/40 px-5 py-3">
+        <div className="border-b border-line bg-muted/40 px-5 py-3">
           <div className="text-[12px] text-dim">The {shown.rotated ? "new key" : "key"} for <b className="text-fg">{shown.label}</b> — shown once; after this it exists only in hearth.yaml.</div>
           <div className="mt-1.5 flex items-center gap-2">
             <code className={cx("flex-1 select-all overflow-x-auto whitespace-nowrap rounded-md border border-line bg-bg px-3 py-2", mono)}>{shown.key}</code>
@@ -373,6 +335,51 @@ export function Keys() {
           </div>
         </div>
       )}
+      <div className="overflow-x-auto"><table className="w-full text-left max-md:table-fixed md:min-w-[940px]">
+        <thead className="border-b border-line text-[12px] [&_th]:first-letter:uppercase text-dim">
+          <tr>
+            <th className={cx(cell, "font-medium")}>key</th>
+            <th className={cx(cell, WIDE, "font-medium")}>router</th>
+            <th className={cx(cell, WIDE, "font-medium")}>limits</th>
+            {["requests", "tokens in", "tokens out", "cost", "last seen"].map((h, i) => <th key={h} className={cx(cell, i > 0 && i < 4 && WIDE, "whitespace-nowrap text-right font-medium")}>{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {keys.map((k) => {
+            const isOpen = open !== null && open === k.label;
+            const waiting = Object.values(k.now).reduce((n, m) => n + m.waiting, 0);
+            return (
+              <Fragment key={k.label || k.id}>
+                <tr className={cx("border-b border-line/60 last:border-0", isOpen && "bg-muted/50")}>
+                  <td className={cell}>
+                    {k.label === "" ? <span className="text-dim">unlabeled <span className={mono}>{k.id}</span></span> : (
+                      <button type="button" aria-expanded={isOpen} title="its router, lane and limits" onClick={() => setOpen(isOpen ? null : k.label)}
+                              className="inline-flex items-center gap-1 font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+                        <ChevronRight size={14} className={cx("text-dim transition-transform", isOpen && "rotate-90")} />{k.label}
+                      </button>
+                    )}
+                    {waiting > 0 && <span className="ml-2 whitespace-nowrap text-warn">{waiting} waiting</span>}
+                  </td>
+                  <td className={cx(cell, WIDE, mono, k.router === "default" && "text-dim")}>{k.router}</td>
+                  <td className={cx(cell, WIDE, "text-dim")}>{limitsOf(k)}</td>
+                  <UsedCells used={k[span]} />
+                  <td className={cx(cell, "tabular text-right", k.lastSeen === null ? "text-dim" : "text-fg")}>{k.lastSeen === null ? "never" : ago(k.lastSeen)}</td>
+                </tr>
+                {isOpen && <tr className="border-b border-line last:border-0"><td colSpan={columns} className="p-0"><KeyDetail k={k} /></td></tr>}
+              </Fragment>
+            );
+          })}
+          {/* Whoever else used the node: this machine with no key, and peers. */}
+          {others.length > 0 && <tr className="border-b border-line"><th colSpan={columns} scope="colgroup" className="px-5 pb-1.5 pt-6 font-semibold">Without a key</th></tr>}
+          {others.map((o) => (
+            <tr key={o.caller} className="border-b border-line/60 last:border-0">
+              <td className={cell}>{o.caller === "local" ? "this machine" : o.caller.startsWith("peer:") ? `peer ${o.caller.slice(5)}` : o.caller}</td><td className={WIDE} /><td className={WIDE} />
+              <UsedCells used={o[span]} /><td />
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+      {keys.length === 0 && <Empty>No keys yet. Without any, only this machine may call /v1.</Empty>}
       <Menu />
     </Card>
   );
