@@ -1,6 +1,6 @@
 /**
  * The holidays the console dresses for: each one's name and, for some, a small
- * shape on the sidebar's flame. A holiday with
+ * shape on the sidebar's flame and a layer over the Topology map. A holiday with
  * no entry here is on the calendar and shows nothing. What each adds to the
  * smoke is in `smokes.ts`; one listed there is listed here too.
  */
@@ -10,8 +10,8 @@ import type { Holiday, Season } from "../season.js";
 import { christmas } from "./christmas.js";
 import { SMOKES } from "./smokes.js";
 
-/** `Logo` sits on the sidebar's flame. */
-export type SeasonArt = { label: string; Logo?: () => JSX.Element };
+/** `Logo` sits on the sidebar's flame; `Map` is a layer over the Topology map, a child of its ReactFlow. */
+export type SeasonArt = { label: string; Logo?: () => JSX.Element; Map?: () => JSX.Element };
 
 export const SEASONS: Partial<Record<Holiday, SeasonArt>> = {
   christmas,
