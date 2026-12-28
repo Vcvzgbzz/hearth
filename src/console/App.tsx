@@ -58,7 +58,7 @@ function Address({ name, url, says }: { name: string; url: string; says: string 
   return (
     <div className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
       <div className="min-w-0 flex-1">
-        <div className="text-[13px] font-medium">{name}</div>
+        <div className="text-[14px] font-medium">{name}</div>
         <div className="select-all break-all font-mono text-[12px]">{url}</div>
         <div className="text-[12px] text-dim">{says}</div>
       </div>
@@ -289,9 +289,9 @@ function Activity() {
                                    fill={b.ok ? "var(--ok)" : "var(--bad)"} opacity={b.ok ? 0.75 : 1} />)}
           </g>
         </svg>
-        <div className="mt-1 flex justify-between text-[10px] text-dim"><span>10 min ago</span><span>now</span></div>
+        <div className="mt-1 flex justify-between text-[12px] text-dim"><span>10 min ago</span><span>now</span></div>
       </div>
-      <div className="shrink-0 pb-4 text-right text-[11px] leading-4 text-dim">
+      <div className="shrink-0 pb-4 text-right text-[12px] leading-4 text-dim">
         <div><b className="tabular font-semibold text-fg">{bars.length}</b> requests</div>
         <div className={failed ? "text-bad" : undefined}><b className="tabular font-semibold">{failed}</b> failed</div>
       </div>
@@ -398,7 +398,7 @@ export default function App() {
   const self = data?.net.nodes.find((n) => n.self);
   return (
     <div className="flex h-full">
-      <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-panel px-3 py-4 max-md:w-14 max-md:px-2">
+      <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-nav px-3 py-4 max-md:w-14 max-md:px-2">
         <div className="mb-6 flex items-center gap-2 px-2">
           {/* Hovering the flame stokes the whole hearth: the flame flickers and every smoke on the page glows and sparks. */}
           <span className="flame inline-flex" onPointerEnter={() => window.dispatchEvent(new Event("hearth-stoke"))}>
@@ -418,7 +418,7 @@ export default function App() {
             the bottom edge; the jump hint floats on it in a bubble of its own, so no text sits over the glyphs. */}
         <div className="relative flex min-h-0 flex-1 flex-col justify-end">
           {(page === "topology" || page === "routing") && <NodeSmoke />}
-          <div className="relative mx-1 self-start rounded-lg border border-line bg-panel px-2 py-1 text-[11px] text-dim max-md:hidden">
+          <div className="relative mx-1 self-start rounded-lg border border-line bg-panel px-2 py-1 text-[12px] text-dim max-md:hidden">
             <kbd className="rounded border border-line px-1">⌘K</kbd> to jump
           </div>
         </div>

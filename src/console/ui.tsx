@@ -79,10 +79,10 @@ export function Dot({ tone, pulse }: { tone: Tone; pulse?: boolean }) {
   );
 }
 
-/** A status pill: always a dot and a word, never colour alone. */
+/** A status: always a dot and a word, never colour alone. Only trouble colours the word. */
 export function Pill({ tone, children, pulse }: { tone: Tone; children: ReactNode; pulse?: boolean }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[11px] font-medium", TEXT[tone])}>
+    <span className={cx("inline-flex items-center gap-1.5 text-[12px]", tone === "bad" || tone === "warn" ? TEXT[tone] : "text-fg")}>
       <Dot tone={tone} pulse={pulse} />
       {children}
     </span>
@@ -96,10 +96,10 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
       onClick={() => onChange(!on)}
       className={cx(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40",
-        on ? "bg-accent" : "bg-line",
+        on ? "bg-dim" : "bg-line",
       )}
     >
-      <span className={cx("inline-block size-4 rounded-full bg-white shadow transition-transform", on ? "translate-x-4.5" : "translate-x-0.5")} />
+      <span className={cx("inline-block size-4 rounded-full bg-bg shadow transition-transform", on ? "translate-x-4.5" : "translate-x-0.5")} />
     </button>
   );
 }
@@ -113,7 +113,7 @@ export function Button({ children, onClick, tone = "plain", disabled, type = "bu
       className={cx(
         "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent",
         // A disabled primary is idle, not broken: neutral rather than a faded accent.
-        tone === "primary" ? "bg-accent text-on-accent hover:brightness-110 disabled:bg-muted disabled:text-dim disabled:hover:brightness-100"
+        tone === "primary" ? "bg-primary text-on-primary hover:opacity-85 disabled:bg-muted disabled:text-dim disabled:hover:opacity-100"
           : "border border-line bg-panel hover:bg-muted disabled:opacity-40",
       )}
     >

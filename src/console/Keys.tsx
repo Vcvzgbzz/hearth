@@ -33,7 +33,7 @@ function limitsOf(k: KeyRow) {
   if (parts.length === 0 && k.lane === null) return "—";
   return (
     <span className={gone || spent ? "text-bad" : undefined} title={spent ? "today's allowance is used up; it works again at midnight UTC" : undefined}>
-      {k.lane !== null && <span className="mr-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px]">{k.lane}</span>}
+      {k.lane !== null && <span className="mr-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[12px]">{k.lane}</span>}
       {parts.join(" · ")}
     </span>
   );
@@ -195,8 +195,8 @@ function KeyDetail({ k }: { k: KeyRow }) {
       <div className="mt-4 border-t border-line/60 pt-3">
         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span aria-hidden className="size-2.5 rounded-sm bg-accent" />
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide">what it reaches</h3>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular text-dim">{reached.size} through {k.router}</span>
+          <h3 className="text-[12px] font-semibold first-letter:uppercase">what it reaches</h3>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[12px] tabular text-dim">{reached.size} through {k.router}</span>
           <span className="text-[12px] text-dim"><span className="border-b border-dashed border-dim">dashed</span> values are the key's, solid ones the model's own</span>
           <button type="button" onClick={() => go("routing")} className="ml-auto inline-flex h-7 items-center rounded-md border border-line px-2 text-[12px] text-dim hover:border-accent hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">change this in Routing</button>
         </div>
@@ -209,7 +209,7 @@ function KeyDetail({ k }: { k: KeyRow }) {
         {reach.length === 0 ? <p className="text-dim">Its rulebook reaches nothing: whatever it asks for is refused.</p> : (
           <div className="overflow-x-auto"><table className="w-full min-w-[880px] max-w-[1060px] table-fixed text-left">
             <colgroup><col /><col className="w-[92px]" /><col className="w-[104px]" /><col className="w-[116px]" /><col className="w-[92px]" /><col className="w-[132px]" /><col className="w-[126px]" /><col className="w-[64px]" /></colgroup>
-            <thead className="text-[11px] text-dim">
+            <thead className="text-[12px] text-dim">
               <tr className="border-b border-line/60">
                 <th className={cx(heading, "pr-2")}>model</th>
                 {["lane", "jobs at once", "tokens a day", "req / min", "running now", "used today"].map((h) => <th key={h} className={cx(heading, "px-2")}>{h}</th>)}
@@ -226,7 +226,7 @@ function KeyDetail({ k }: { k: KeyRow }) {
                         <button type="button" aria-expanded={isOpen} onClick={() => setGroups({ ...groups, [type]: !isOpen })}
                                 className="inline-flex items-center gap-1 text-[12px] font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-accent">
                           <ChevronRight size={14} className={cx("text-dim transition-transform", isOpen && "rotate-90")} />{type}
-                          <span className="ml-1 rounded-full bg-muted px-1.5 text-[11px] font-normal tabular text-dim">{ends.length}</span>
+                          <span className="ml-1 rounded-full bg-muted px-1.5 text-[12px] font-normal tabular text-dim">{ends.length}</span>
                         </button>
                       </td>
                     </tr>
@@ -281,10 +281,10 @@ export function Keys() {
     <Card className="overflow-hidden">
       <div className="border-b border-line px-4 py-2.5">
         <div className="font-medium">Keys</div>
-        <div className="text-[11px] text-dim">Bearer keys for /v1 on this node. They live in hearth.yaml and a change takes effect at once; what is shown here is a label and a hash, never the secret. Days are UTC; tokens are the backend&rsquo;s own count where its answer carries one, and an estimate where it does not. A key&rsquo;s router and limits hold what it asks for through /v1, for clients that behave: with no models list of its own, it can still reach the rest of this node past them.</div>
+        <div className="text-[12px] text-dim">Bearer keys for /v1 on this node. They live in hearth.yaml and a change takes effect at once; what is shown here is a label and a hash, never the secret. Days are UTC; tokens are the backend&rsquo;s own count where its answer carries one, and an estimate where it does not. A key&rsquo;s router and limits hold what it asks for through /v1, for clients that behave: with no models list of its own, it can still reach the rest of this node past them.</div>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-[940px] text-left">
-        <thead className="border-b border-line bg-muted/50 text-[11px] uppercase tracking-wide text-dim">
+        <thead className="border-b border-line bg-muted/50 text-[12px] [&_th]:first-letter:uppercase text-dim">
           <tr>
             <th className={cx(cell, "font-medium")}>label</th>
             <th className={cx(cell, "font-medium")}>id</th>
@@ -358,10 +358,10 @@ export function Keys() {
           {router}<ChevronDown size={12} className="text-dim" />
         </button>
         <button disabled={busy || label.trim() === ""} onClick={() => void mint()}
-                className="h-8 rounded-md bg-accent px-3 text-[12px] font-medium text-on-accent hover:opacity-90 disabled:opacity-40">
+                className="h-8 rounded-md bg-primary px-3 text-[12px] font-medium text-on-primary hover:opacity-85 disabled:bg-muted disabled:text-dim disabled:hover:opacity-100">
           {busy ? "minting…" : "mint a key"}
         </button>
-        <span className="text-[11px] text-dim">it opens here, to set the rest</span>
+        <span className="text-[12px] text-dim">it opens here, to set the rest</span>
       </div>
       {shown !== null && (
         <div className="border-t border-line bg-muted/40 px-4 py-3">

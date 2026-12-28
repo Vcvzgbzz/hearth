@@ -24,7 +24,7 @@ const BLOCKING: PluginStage[] = ["request", "routed", "parallel", "response"];
 
 const ms = (n: number) => (n < 1000 ? `${n} ms` : `${(n / 1000).toFixed(1)} s`);
 const routerName = (r: string) => (r === "default" ? "default router" : r);
-const CHIP = "rounded border px-1.5 text-[11px]";
+const CHIP = "rounded border px-1.5 text-[12px]";
 
 type Status = { tone: "bad" | "warn" | "dim" | "ok"; word: string };
 
@@ -106,7 +106,7 @@ export function LockedOpen() {
   );
 }
 
-const H = "text-[11px] font-medium uppercase tracking-wide text-dim";
+const H = "text-[12px] font-medium first-letter:uppercase text-dim";
 
 /** Show a line on the Routing map, in the rules of the router it belongs to. */
 const showLine = (router: string) => { go("routing"); showRouter(router === "default" ? null : router); };
@@ -123,10 +123,10 @@ function Panel({ p, pv, onClose, onWire, onFallback }: { p: PluginView; pv: Plug
   return (
     <aside className="flex w-[26rem] shrink-0 flex-col self-start overflow-hidden rounded-xl border border-line bg-panel max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full max-lg:self-stretch max-lg:rounded-none">
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-        <span className="text-[15px] font-semibold">{p.name}</span>
+        <span className="text-[14px] font-semibold">{p.name}</span>
         {navigator.clipboard && <button className="text-dim hover:text-fg" aria-label="copy a link to this plugin" title="copy a link to this plugin" onClick={copyLink}><Link2 size={13} /></button>}
-        <span className="text-[11px]"><Tier p={p} /></span>
-        {p.locked && <span className="flex items-center gap-1 text-[11px] text-dim"><Lock size={11} />locked</span>}
+        <span className="text-[12px]"><Tier p={p} /></span>
+        {p.locked && <span className="flex items-center gap-1 text-[12px] text-dim"><Lock size={11} />locked</span>}
         <span className="ml-auto" />
         {p.state === "running" && !p.locked && (
           <span className="flex items-center gap-1.5 text-[12px] text-dim" title="pauses it everywhere until resumed or restarted">
@@ -240,7 +240,7 @@ function Panel({ p, pv, onClose, onWire, onFallback }: { p: PluginView; pv: Plug
         <section className="flex flex-col gap-1">
           <div className={H}>Numbers since hearth started</div>
           <table className="w-full text-left">
-            <thead className="text-[10px] uppercase tracking-wide text-dim">
+            <thead className="text-[12px] [&_th]:first-letter:uppercase text-dim">
               <tr><th className="py-1 font-medium">when</th><th className="font-medium">calls</th><th className="font-medium">errors</th><th className="font-medium">said no</th><th className="font-medium">p50</th><th className="font-medium">p95</th></tr>
             </thead>
             <tbody className="tabular">
@@ -342,7 +342,7 @@ export function Plugins() {
     <div className="flex items-start gap-4">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[15px] font-semibold">Plugins</h1>
+          <h1 className="text-[14px] font-semibold">Plugins</h1>
           <span className="text-[12px] text-dim">{pv.plugins.length} installed · {running} running{failed ? ` · ${failed} did not start` : ""}</span>
           <span className="ml-auto" />
           <Button tone="primary" onClick={() => setAdding(true)}>Add plugin</Button>
@@ -362,7 +362,7 @@ export function Plugins() {
         )}
 
         <Card className="overflow-hidden">
-          <div className={cx(cols, "border-b border-line px-4 py-2 text-[11px] uppercase tracking-wide text-dim")}>
+          <div className={cx(cols, "border-b border-line px-4 py-2 text-[12px] first-letter:uppercase text-dim")}>
             <span>Plugin</span><span className="max-md:hidden">Runs as</span><span className="max-md:hidden">Handles</span><span className="max-md:hidden">Needs</span><span className="max-md:hidden">Runs on</span><span className="max-md:text-right">Status</span>
           </div>
           {pv.plugins.map((p) => {

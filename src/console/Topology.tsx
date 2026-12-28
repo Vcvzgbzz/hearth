@@ -36,7 +36,7 @@ const CardNode = memo(function CardNode({ data }: NodeProps<Node<Card>>) {
         <span className="text-dim">{data.icon}</span>
         <span className="truncate font-medium">{data.title}</span>
         <span className="ml-auto flex items-center gap-1.5">
-          {(data.tags ?? []).map((t) => <span key={t} className="rounded border border-dashed border-line px-1 text-[10px] uppercase text-dim">{t}</span>)}
+          {(data.tags ?? []).map((t) => <span key={t} className="rounded border border-dashed border-line px-1 text-[10px] text-dim">{t}</span>)}
           <span title={data.tip}><Dot tone={data.tone} pulse={data.busy} /></span>
         </span>
       </div>
@@ -78,7 +78,7 @@ type Bay = { label: string; own: boolean; /** It can be dragged to another place
 const BayNode = memo(function BayNode({ data }: NodeProps<Node<Bay>>) {
   return (
     <div className={cx("h-full w-full rounded-2xl border border-dashed", data.own ? "border-accent/50" : "border-info/50")}>
-      <div className="truncate px-2.5 pt-1.5 text-[10px] uppercase tracking-wide text-dim" title={data.moves ? "Drag the box to stand these somewhere else in the row" : undefined}>{data.label}</div>
+      <div className="truncate px-2.5 pt-1.5 text-[10px] first-letter:uppercase text-dim" title={data.moves ? "Drag the box to stand these somewhere else in the row" : undefined}>{data.label}</div>
       <Handle type="source" id="down" position={Position.Bottom} isConnectable={false} />
     </div>
   );
@@ -243,7 +243,7 @@ const GroupNode = memo(function GroupNode({ data }: NodeProps<Node<Group>>) {
       {data.up !== undefined && <Handle type="target" id="up" position={Position.Top} isConnectable={false} style={{ left: "auto", right: data.up, transform: "translate(50%, -50%)" }} />}
       <div className={cx("flex items-center gap-2 px-3 pt-2 text-[11px]", data.moves && "cursor-grab")} title={data.moves ? "Drag it onto another machine: what runs on it goes too" : undefined}>
         <span className={data.hot ? "text-ok" : "text-dim"}>{data.icon}</span>
-        <span className="font-semibold uppercase tracking-wide">{data.title}</span>
+        <span className="font-semibold">{data.title}</span>
         <span className="truncate text-dim" title={data.tip}>{data.sub}</span>
       </div>
       {data.chips && (

@@ -113,7 +113,7 @@ function Days({ lent, borrowed, days }: { lent: Record<string, number>; borrowed
         ))}
         <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="var(--border)" />
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-dim"><span>{days} days ago</span><span>today (UTC)</span></div>
+      <div className="mt-1 flex justify-between text-[12px] text-dim"><span>{days} days ago</span><span>today (UTC)</span></div>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function Machine({ peer }: { peer: string }) {
   const node = seen?.node ?? null;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line/60 pt-3 text-[12px]">
-      <span className="text-[11px] font-medium uppercase tracking-wide text-dim">machine</span>
+      <span className="text-[12px] font-medium first-letter:uppercase text-dim">machine</span>
       {bound !== null ? (
         <>
           <span>its token works only from tailnet machine <span className={mono}>{bound}</span>{node && node.id === bound ? <> ({node.name})</> : null}</span>
@@ -185,8 +185,8 @@ function Side({ tone, name, count, note, action, children }: { tone: "accent" | 
     <section className="border-t border-line/60 pt-4 first:border-0 first:pt-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span aria-hidden className={cx("size-2.5 rounded-sm", tone === "accent" ? "bg-accent" : "bg-info")} />
-        <h3 className="text-[11px] font-semibold uppercase tracking-wide">{name}</h3>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular text-dim">{count} {count === 1 ? "model" : "models"}</span>
+        <h3 className="text-[12px] font-semibold first-letter:uppercase">{name}</h3>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[12px] tabular text-dim">{count} {count === 1 ? "model" : "models"}</span>
         <span className="text-[12px] text-dim">{note}</span>
         {action && <div className="ml-auto flex items-center gap-1">{action}</div>}
       </div>
@@ -210,7 +210,7 @@ function Cols({ action }: { action?: boolean }) {
 function Head({ days, action }: { days: number; action?: boolean }) {
   const th = "px-2 py-2 font-medium";
   return (
-    <thead className="text-[11px] text-dim">
+    <thead className="text-[12px] text-dim">
       <tr className="border-b border-line/60">
         <th className="py-2 pr-2 font-medium">model</th>
         <th className={th}>tokens a day</th><th className={th}>jobs at once</th><th className={th}>req / hour</th>
@@ -364,8 +364,8 @@ function PeerDetail({ peer, lendable }: { peer: string; lendable: string[] }) {
         {/* Drawn only once there is a day to draw, and keyed only for what it shows. */}
         {(lentDays || borrowedDays) && (
           <section className="border-t border-line/60 pt-4">
-            <div className="flex items-center gap-4 text-[11px] text-dim">
-              <span className="font-semibold uppercase tracking-wide text-fg">each day</span>
+            <div className="flex items-center gap-4 text-[12px] text-dim">
+              <span className="font-semibold first-letter:uppercase text-fg">each day</span>
               {lentDays && <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-sm bg-accent" />lent</span>}
               {borrowedDays && <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-sm bg-info" />borrowed</span>}
             </div>
@@ -559,7 +559,7 @@ export function Lending() {
 
       <Card className="p-4">
         <div className="flex flex-wrap items-baseline gap-2">
-          <h2 className="text-[11px] font-medium uppercase tracking-wide text-dim">limits for a new peer</h2>
+          <h2 className="text-[12px] font-medium first-letter:uppercase text-dim">limits for a new peer</h2>
           <span className="text-[12px] text-dim">what a peer is held to until it is given its own below</span>
         </div>
         <div className="mt-3 flex flex-wrap items-start gap-6">
@@ -577,7 +577,7 @@ export function Lending() {
       {rows.length > 0 && (
         <Card className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[720px] text-left">
-            <thead className="border-b border-line bg-muted/50 text-[11px] uppercase tracking-wide text-dim">
+            <thead className="border-b border-line bg-muted/50 text-[12px] [&_th]:first-letter:uppercase text-dim">
               <tr>
                 <th className="px-4 py-2 font-medium">peer</th>
                 <th className={head}>lending to it</th>

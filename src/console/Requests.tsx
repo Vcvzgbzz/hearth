@@ -80,11 +80,11 @@ function Timeline({ t }: { t: RequestTrace }) {
       <div className="flex h-2.5 overflow-hidden rounded-full bg-line/40">
         {parts.map((p) => <span key={p.label} className={cx("h-full", p.cls)} style={{ width: `${(p.ms / total) * 100}%` }} />)}
       </div>
-      <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-dim">
+      <div className="mt-1 flex flex-wrap gap-x-3 text-[12px] text-dim">
         {parts.map((p) => <span key={p.label}>{p.label} <b className="tabular font-medium text-fg">{secs(p.ms)}</b></span>)}
       </div>
       {(t.tokensIn !== undefined || t.tokensOut !== undefined) && (
-        <div className="mt-1 text-[11px] text-dim">
+        <div className="mt-1 text-[12px] text-dim">
           tokens in <b className="tabular text-fg">{est}{t.tokensIn ?? "?"}</b> · out <b className="tabular text-fg">{est}{t.tokensOut ?? "?"}</b>
           {t.tokensCached ? <> · cached <b className="tabular text-fg">{t.tokensCached}</b></> : null}
           {t.tokensWritten ? <> · written to cache <b className="tabular text-fg">{t.tokensWritten}</b></> : null}
@@ -108,7 +108,7 @@ function Attempt({ t, flows }: { t: RequestTrace; flows: Record<string, Pick<Flo
       <div className={cx("text-[14px] font-medium", !t.ok && "text-bad")}>{verdict(t)}</div>
       <Timeline t={t} />
       <div>
-        <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-dim">How it was decided</div>
+        <div className="mb-1 text-[12px] font-medium first-letter:uppercase text-dim">How it was decided</div>
         {h.length === 0 ? <p className="text-[12px] text-dim">{before ? "turned away before any rule saw it" : "no rule: it ran as itself"}</p> : (
           <ol className="flex flex-col gap-1">
             {h.map((x, i) => (
@@ -169,7 +169,7 @@ function Trace({ id, kept }: { id: string; kept: RequestTrace[] }) {
       </div>
       {attempts.length === 1 ? <Attempt t={last} flows={flowsFor(last)} /> : attempts.map((t, i) => (
         <div key={t.t} className="border-t border-line pt-3 first:border-0 first:pt-0">
-          <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-dim">step {i + 1} of {attempts.length}</div>
+          <div className="mb-2 text-[12px] font-medium first-letter:uppercase text-dim">step {i + 1} of {attempts.length}</div>
           <Attempt t={t} flows={flowsFor(t)} />
         </div>
       ))}
@@ -220,7 +220,7 @@ export function Requests() {
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
           <div className="mr-auto">
             <div className="font-medium">Requests</div>
-            <div className="text-[11px] text-dim">Finished requests, newest first. Click one for what happened to it.</div>
+            <div className="text-[12px] text-dim">Finished requests, newest first. Click one for what happened to it.</div>
           </div>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="search…" aria-label="search requests" className={cx(field, "w-40")} />
           <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="model" className={cx(field, "max-w-40")}>
@@ -232,7 +232,7 @@ export function Requests() {
             {callers.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           <label className="flex items-center gap-1.5 text-[12px] text-dim">
-            <input type="checkbox" className="accent-accent" checked={failedOnly} onChange={(e) => setFailedOnly(e.target.checked)} />failed only
+            <input type="checkbox" className="accent-primary" checked={failedOnly} onChange={(e) => setFailedOnly(e.target.checked)} />failed only
           </label>
         </div>
         <div className="min-h-0 flex-1 overflow-auto">

@@ -49,7 +49,7 @@ function Line({ value, unit, ...num }: {
   return (
     <>
       <Num value={value ?? undefined} {...num} />
-      <span className="w-9 whitespace-nowrap text-[11px] text-dim">{value === null ? "ms" : unit(value)}</span>
+      <span className="w-9 whitespace-nowrap text-[12px] text-dim">{value === null ? "ms" : unit(value)}</span>
     </>
   );
 }
@@ -59,7 +59,7 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left">
-        <thead className="border-b border-line text-[11px] text-dim">
+        <thead className="border-b border-line text-[12px] text-dim">
           <tr>{head.map((h) => <th key={h} className="whitespace-nowrap px-4 py-2 font-medium">{h}</th>)}</tr>
         </thead>
         <tbody>{children}</tbody>
@@ -188,7 +188,7 @@ export function ModelsTab({ knobs, sel, pick }: { knobs: Knobs; sel: Sel | null;
       </Table>
       {all.length === 0 && <Empty>This node declares no model, so there is no per-model setting to tune here.</Empty>}
       {all.length > 0 && rows.length === 0 && <Empty>No model has {filter.trim()} in its id.</Empty>}
-      {hidden > 0 && <div className="border-t border-line px-4 py-2 text-[11px] text-warn">The filter hides a model whose setting is changed here.</div>}
+      {hidden > 0 && <div className="border-t border-line px-4 py-2 text-[12px] text-warn">The filter hides a model whose setting is changed here.</div>}
     </>
   );
 }
@@ -225,14 +225,14 @@ export function ModelInspector({ knobs, id }: { knobs: Knobs; id: string }) {
           <Num id="model-pool" value={r.tokens ?? undefined} label={`${id}: pool tokens`} min={1} none="no pool" edited={editedAt(knobs.base, knobs.draft, r.tokensPath)}
                title={`${FIELDS.pool.tokens!.desc} This model's pool is ${poolText(r.pool)}. Clearing it takes the whole pool out, an answer's share included.`}
                onSave={(n) => savePoolTo([{ path: r.tokensPath, value: n, pool: r.poolValue }])} />
-          <span className="w-9 text-[11px] text-dim">tokens</span>
+          <span className="w-9 text-[12px] text-dim">tokens</span>
         </Field>
         {r.outputPath !== null && (
           <Field label="each answer" id="model-output" title={FIELDS.pool.output!.desc}>
             <Num id="model-output" value={r.output ?? undefined} label={`${id}: reserved for each answer`} min={1} none="none" edited={editedAt(knobs.base, knobs.draft, r.outputPath)}
                  title={`${FIELDS.pool.output!.desc} ${r.pool === "number" ? "Sets the budget beside it from the number the file has." : ""}`}
                  onSave={(n) => savePoolTo([{ path: r.outputPath!, value: n, pool: r.poolValue }])} />
-            <span className="w-9 text-[11px] text-dim">tokens</span>
+            <span className="w-9 text-[12px] text-dim">tokens</span>
           </Field>
         )}
       </Fields>
@@ -262,8 +262,8 @@ export function CallersTab({ knobs, sel, pick }: { knobs: Knobs; sel: Sel | null
           return (
             <PickRow key={callerId(c)} on={same(sel, "caller", callerId(c))} edited={editedIn(knobs.base, knobs.draft, callerPaths(c))} onPick={() => pick({ kind: "caller", id: callerId(c) })}
                      name={<span><span className={mono}>{c.name}</span>
-                       {c.kind === "lending" && <span className="ml-1.5 rounded bg-muted px-1 text-[10px] text-dim">every peer</span>}
-                       {c.lanePath === null && c.kind === "key" && <span className="ml-1.5 rounded bg-muted px-1 text-[10px] text-dim">unlabelled</span>}
+                       {c.kind === "lending" && <span className="ml-1.5 rounded bg-muted px-1 text-[12px] text-dim">every peer</span>}
+                       {c.lanePath === null && c.kind === "key" && <span className="ml-1.5 rounded bg-muted px-1 text-[12px] text-dim">unlabelled</span>}
                      </span>}>
               <td className={TD}><span className={cx(mono, c.lanePath === null && "text-dim")}>{typeof lane === "string" ? lane : "—"}</span></td>
               <td className={cx(TD, "tabular")}>{typeof jobs === "number" ? jobs : unset(c.jobsPath === null ? "—" : "unset")}</td>
@@ -329,7 +329,7 @@ export function BackendsTab({ knobs, sel, pick }: { knobs: Knobs; sel: Sel | nul
         <PickRow on={same(sel, "backend", "")} edited={knobs.edited(DEFAULTS_PATH)} name="every backend" onPick={() => pick({ kind: "backend", id: "" })}>
           <td className={cx(TD, "tabular")}>{typeof written === "number" ? written : unset(String(current))}</td>
           <td className={TD}>{unset("—")}</td>
-          <td className={cx(TD, "text-[11px] text-dim")}>the default for every backend below</td>
+          <td className={cx(TD, "text-[12px] text-dim")}>the default for every backend below</td>
         </PickRow>
         {rows.map((r) => (
           <PickRow key={r.name} on={same(sel, "backend", r.name)} edited={editedIn(knobs.base, knobs.draft, [r.jobsPath, ...(r.idlePath === null ? [] : [r.idlePath])])}
