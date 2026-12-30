@@ -10,6 +10,7 @@ import { keyLines, lineDiff, opsBetween, type Op } from "./diff.js";
 import { FIELDS, fieldAt, humanMs, scopeOf, seedOf, type Field, type Ref, type Scope } from "../config/fields.js";
 import { addRename, dirty as configDirty, revertSection, setDraft, setText, takeFile, takeSaved, useConfig } from "./configStore.js";
 import { changed, choose, useEdit } from "./editStore.js";
+import { Rescan } from "./Rescan.js";
 import { go, request, RequestError, toast, useLink, useStore } from "./store.js";
 import { Button, Card, cx, Dialog, mono, Pill, Switch } from "./ui.js";
 
@@ -352,6 +353,7 @@ function Obj({ v, path, onChange, err, compact }: {
   }
   // Inside a list card the name is the card's title, so it is not a row as well.
   const hide = typeof path[path.length - 1] === "number" && typeof v.name === "string" ? "name" : null;
+  const provider = path.length === 2 && path[0] === "backends" && v.cloud === true;
   const rm = (k: string) => (
     <button className="rm pt-1.5 text-dim opacity-0 hover:text-bad focus:opacity-100 max-sm:hidden" aria-label={`remove ${k}`} onClick={() => drop(k)}><X size={13} /></button>
   );
@@ -360,7 +362,7 @@ function Obj({ v, path, onChange, err, compact }: {
       {Object.entries(v).filter(([k]) => k !== hide).map(([k, x]) => {
         const at = [...path, k];
         const nested = isObj(x) || (Array.isArray(x) && x.some(isObj));
-        const label = <label htmlFor={nested ? undefined : fid(at)} title={fieldAt(at)?.desc} style={{ width: 176 - indent }} className={cx("shrink-0 pt-1.5 text-dim max-sm:!w-auto max-sm:pt-0", mono)}>{k}</label>;
+        const label = <label htmlFor={nested ? undefined : fid(at)} title={fieldAt(at)?.desc} style={provider && k === "serves" ? undefined : { width: 176 - indent }} className={cx("shrink-0 pt-1.5 text-dim max-sm:!w-auto max-sm:pt-0", mono)}>{k}</label>;
         // A group's name sits above it, and its settings indent under it rather than taking a column.
         if (nested) {
           return (
@@ -375,7 +377,12 @@ function Obj({ v, path, onChange, err, compact }: {
         return (
           // A setting's description shows while it is being edited; the label carries it as a tooltip otherwise.
           <div key={k} className={cx("obj-row flex items-start gap-3 border-b border-line/50 py-2 last:border-0 max-sm:flex-col max-sm:gap-1 [&:focus-within_.hint]:block", ROW_HOVER)}>
-            {label}
+            {provider && k === "serves" ? (
+              <div style={{ width: 176 - indent }} className="flex shrink-0 items-start gap-2 max-sm:!w-auto">
+                {label}
+                <div className="pt-1"><Rescan name={String(path[1])} backend={v} onChange={set(k)} /></div>
+              </div>
+            ) : label}
             <div className="min-w-0 flex-1 max-sm:w-full">
               {/* A cleared field becomes null in the draft, which opsBetween turns into a key deletion. */}
               <Value name={k} v={x} path={at} err={err} onChange={set(k)} />

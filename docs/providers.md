@@ -49,6 +49,9 @@ flows:
   not reachable), and gives a rule line that sends to one a colour of its own.
   **+ provider** there asks for the url and key, tries them, and lets you pick
   the models to offer from what the provider lists.
+  **rescan**, beside `serves` in a provider's settings, asks it again: tick what
+  it has added, and see which of yours it no longer lists. Nothing is taken off
+  the list unless you untick it.
 
 **A request sent to a cloud backend leaves this machine and this network**, with
 the whole prompt. Nothing sends one there unless a flow or a model's `backend`

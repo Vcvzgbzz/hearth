@@ -74,7 +74,8 @@ whether it may run, `routing/` says where, `queue/` says when, and `wire/` does 
   `Routing.tsx` (layout), `flowNodes.tsx` (one view per kind of node) and
   `draft.ts` (`NODES`: what drawing a line from or onto each kind changes in the
   file), and an adapter's block and panel are `Adapters.tsx` with
-  `flowNodes.tsx`. The address scheme (`#<page>/<what is selected>`) is `link.ts`; the error
+  `flowNodes.tsx`. The models picked from a provider's list, and asking it again, are `Rescan.tsx`
+  over `provider.ts`. The address scheme (`#<page>/<what is selected>`) is `link.ts`; the error
   boundary around each page and the whole console is `Boundary.tsx`; the Config
   page's draft, which also outlives a walk away, is `configStore.ts`; the Logs page
   is `logs.tsx`, and what it filters and keys rows by is `logfilter.ts`; the Requests page

@@ -64,6 +64,7 @@ const SECRET = "hearth-secret";
 
 const HAS_STANDIN = /hearth-secret\d+/;
 const IS_STANDIN = /^hearth-secret\d+$/;
+export const isStandIn = (v: string): boolean => IS_STANDIN.test(v);
 type Path = (string | number)[];
 
 /** Every place a secret sits in the file, in one order: the table, the masking and the way home all walk this. */
@@ -594,6 +595,15 @@ export class ConfigFile {
     }
     const masked = isObj(doc) ? maskSecrets(this.lastText, doc) : { text: this.lastText, doc };
     return { text: masked.text, hash: this.hash, doc: masked.doc };
+  }
+
+  /** One backend as the file has it, its secrets included: for this node to use, never to send to a console. */
+  backendEntry(name: string): Record<string, unknown> | null {
+    this.syncFromDisk();
+    const doc: unknown = parseDocument(this.lastText).toJS();
+    const all = isObj(doc) && isObj(doc.backends) ? doc.backends : {};
+    const entry = Object.hasOwn(all, name) ? all[name] : null;
+    return isObj(entry) ? entry : null;
   }
 
   /**
