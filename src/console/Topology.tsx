@@ -12,6 +12,7 @@ import { CircuitBoard, Cloud, Cpu, Flame, Globe, KeyRound, Monitor, Plug, Plus, 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Rail } from "./Rail.js";
+import { ModelPicks, type Probe } from "./Rescan.js";
 import type { Backend, Node as NetNode, Resource, UiData } from "../observe/uidata.js";
 import { along } from "./curve.js";
 import { NEW, NewDialog, Refs, refsOf, Review } from "./config.js";
@@ -156,14 +157,13 @@ function ProviderDialog({ taken, onClose, onCreate }: { taken: string[]; onClose
   const [picked, setPicked] = useState<string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState("");
   // What was listed is only true of the url and key it was listed with.
   const typed = (set: (v: string) => void) => (v: string) => { set(v); setFound(null); setPicked([]); setProblem(null); };
   const check = async () => {
     setBusy(true);
     setProblem(null);
     try {
-      const got = await request<{ ok: boolean; url: string; models?: string[]; problem?: string }>("POST", "/backends/probe", { url, key, format });
+      const got = await request<Probe>("POST", "/backends/probe", { url, key, format });
       if (got.ok && (got.models ?? []).length > 0) setFound({ url: got.url, models: got.models! });
       else setProblem(got.ok ? "it answered, but listed no models" : got.problem ?? "it did not answer");
     } catch (e) {
@@ -173,10 +173,9 @@ function ProviderDialog({ taken, onClose, onCreate }: { taken: string[]; onClose
   };
   const id = name.trim();
   const clash = taken.includes(id) ? `a backend named ${id} already exists` : null;
-  const shown = (found?.models ?? []).filter((m) => m.toLowerCase().includes(filter.trim().toLowerCase()));
   const ready = id !== "" && !clash && found !== null && picked.length > 0;
   return (
-    <Dialog title="New provider" onClose={onClose}>
+    <Dialog title="New provider" size="lg" onClose={onClose}>
       <form className="flex min-h-0 flex-col" onSubmit={(e) => { e.preventDefault(); if (ready) onCreate(id, { url: found!.url, cloud: true, ...(format === "anthropic" ? { format } : {}), ...(key.trim() ? { key: key.trim() } : {}), serves: picked }); else if (!found) void check(); }}>
         <div className="flex min-h-0 flex-col gap-3 overflow-auto p-4">
           <div className="text-[12px] text-dim">A provider's API, used as a backend. <span className="text-cloud">A request sent to it leaves this machine and this network.</span></div>
@@ -202,22 +201,7 @@ function ProviderDialog({ taken, onClose, onCreate }: { taken: string[]; onClose
             {problem && <span className="text-[12px] text-bad">{problem}</span>}
           </div>
           {found && (
-            <div>
-              <div className="mb-1 flex items-center gap-2 text-[12px] font-medium">Offer these from it
-                <span className="font-normal text-dim">{picked.length} chosen</span>
-                {found.models.length > 8 && <input aria-label="filter the models" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="filter" className={cx(FIELD, "ml-auto !h-7 !w-40 font-normal")} />}
-              </div>
-              <div className="max-h-52 overflow-auto rounded-md border border-line">
-                {shown.map((m) => (
-                  <label key={m} className="flex cursor-pointer items-center gap-2 px-2 py-1 text-[12px] hover:bg-muted">
-                    <input type="checkbox" checked={picked.includes(m)} onChange={(e) => setPicked(e.target.checked ? [...picked, m] : picked.filter((x) => x !== m))} />
-                    <span className="truncate font-mono">{m}</span>
-                  </label>
-                ))}
-                {shown.length === 0 && <div className="px-2 py-1 text-[12px] text-dim">none match</div>}
-              </div>
-              <div className="mt-1 text-[11px] text-dim">Only the ones you choose can be asked for here. A rule can then send requests to them.</div>
-            </div>
+            <ModelPicks models={found.models} picked={picked} onPick={setPicked} />
           )}
           {clash && <div className="text-[12px] text-bad">{clash}</div>}
         </div>

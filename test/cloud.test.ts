@@ -29,6 +29,7 @@ const provider = createServer(async (req, res) => {
   const sent = (body ? JSON.parse(body) : {}) as { model?: string; stream?: boolean; stream_options?: { include_usage?: boolean } };
   seen.push({ url: req.url ?? "", auth: req.headers.authorization, unit: req.headers["x-unit"], pass: req.headers["x-pass"], ...(body ? { model: sent.model, wantsUsage: sent.stream_options?.include_usage === true } : {}) });
   if (req.headers.authorization !== "Bearer provider-secret") return say(401, { error: { message: "no key" } });
+  if (req.url === "/bare/v1/models") return say(200, [{ id: "their-large" }]);
   if (req.url === "/v1/models") return say(200, { data: [{ id: "their-large" }, { id: "their-small" }, { id: "their-other" }] });
   if (req.url === "/v1/chat/completions" && sent.stream) {
     // As a provider streams: what it cost comes only when asked for, in an event of its own with no choices.
@@ -139,6 +140,22 @@ try {
   assert.equal((await probe({ url: there, key: "wrong" })).problem, "key refused");
   assert.equal((await probe({ url: there })).problem, "key refused");
   assert.equal((await probe({ url: "http://127.0.0.1:1" })).problem, "not reachable");
+
+  // Asked again once it is one: the page has only the key's stand-in, and the saved key goes nowhere but its own url.
+  const standIn = /key: (hearth-secret\d+)/.exec(((await (await fetch(`${url}/config`, { headers: ours })).json()) as { text: string }).text)![1]!;
+  seen.length = 0;
+  assert.deepEqual((await probe({ backend: "away", url: there, key: standIn })).models, ["their-large", "their-other", "their-small"], "a saved provider is asked with its own key");
+  assert.deepEqual([seen.at(-1)!.unit, seen.at(-1)!.pass], ["unit-7", "header-secret"], "and its own headers");
+  assert.equal((await probe({ backend: "away", url: there, key: "wrong" })).problem, "key refused", "a key typed over it is the one tried");
+  seen.length = 0;
+  const refusedProbe = async (body: unknown) => (await fetch(`${url}/backends/probe`, { method: "POST", headers: ours, body: JSON.stringify(body) })).status;
+  assert.equal(await refusedProbe({ backend: "away", url: there.replace("127.0.0.1", "localhost"), key: standIn }), 400, "not to another url");
+  assert.equal(await refusedProbe({ backend: "other", url: there, key: standIn }), 400, "nor for a backend the file does not have");
+  assert.equal(await refusedProbe({ url: there, key: standIn }), 400, "nor for none named");
+  assert.equal(seen.length, 0, "a refused scan sends nothing");
+  await probe({ url: there, key: "provider-secret", format: "anthropic" });
+  assert.equal(seen.at(-1)!.url, "/v1/models?limit=1000", "Messages providers page their list, so all of it is asked for");
+  assert.deepEqual((await probe({ url: `${there}/bare`, key: "provider-secret" })).models, ["their-large"], "a list that is not wrapped in data is read too");
   assert.equal((await fetch(`${url}/backends/probe`, { method: "POST", headers: ours, body: JSON.stringify({ url: "nowhere" }) })).status, 400);
 
   // With a key the provider refuses, the caller is told whose key it was, and the page what is wrong.

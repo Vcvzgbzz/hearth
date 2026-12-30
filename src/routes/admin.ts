@@ -1,6 +1,6 @@
 /**
  * The operator's routes: health and the bug report, federation switches (`/control`),
- * hearth.yaml itself, restart, and probing a server before it is a backend.
+ * hearth.yaml itself, restart, and asking a server what it serves.
  */
 import { readFileSync } from "node:fs";
 
@@ -8,8 +8,8 @@ import { BodyTooLargeError, Refusal } from "../errors.js";
 import { troubleSays } from "../queue/backend.js";
 import { backendAuth, backendBase } from "../config/backends.js";
 import type { RoutePolicy } from "../config/flows.js";
-import { ConfigError, resolveSecret } from "../config/read.js";
-import { link, setNote, setShare, unlink } from "../config/configfile.js";
+import { asRecord, ConfigError, resolveSecret } from "../config/read.js";
+import { isStandIn, link, setNote, setShare, unlink } from "../config/configfile.js";
 import { apiError, fail, json } from "../wire/http.js";
 import { bugReport } from "../observe/report.js";
 import { NOTE_MAX } from "../config/models.js";
@@ -314,20 +314,32 @@ export function adminRoutes(ctx: RouteContext, { networkView }: { networkView: (
   }
 
   /**
-   * Asks a server what it serves before it is a backend, with the key it would be sent: the answer is its
-   * model ids, or in a few words why there are none. Nothing is kept.
+   * Asks a server what it serves, with the key it would be sent: the answer is its model ids, or in a
+   * few words why there are none. Nothing is kept. `backend` names one in the file: a key given as its
+   * stand-in is then the file's own, which goes only to the url the file has it for, as its headers do.
    */
   async function routeProbe(c: Call): Promise<void> {
     try {
       const body = await readJson(c.req);
       if (typeof body.url !== "string") throw new Refusal(400, "url is required");
-      const key = typeof body.key === "string" && body.key.trim() !== "" ? resolveSecret(body.key.trim(), "key") : null;
       const format = body.format === "anthropic" ? "anthropic" : "openai";
       let url: string;
       try { url = backendBase(body.url.trim(), "url"); } catch (e) { throw new Refusal(400, e instanceof Error ? e.message : String(e)); }
+      const entry = typeof body.backend === "string" ? config.backendEntry(body.backend) : null;
+      const saved = entry && typeof entry.url === "string" && backendBase(entry.url, "url") === url ? entry : null;
+      let given = typeof body.key === "string" ? body.key.trim() : "";
+      if (isStandIn(given)) {
+        if (typeof saved?.key !== "string") throw new Refusal(400, "the saved key is only sent to the url it was saved with: enter the key again, or save first");
+        given = saved.key;
+      }
+      const key = given !== "" ? resolveSecret(given, "key") : null;
+      const headers = Object.fromEntries(Object.entries(asRecord(saved?.headers ?? {}, "headers")).map(([name, v]) => [name, resolveSecret(String(v), `headers.${name}`)]));
+      // Anthropic's API lists 20 models a page unless asked for more.
+      const path = format === "anthropic" ? "/v1/models?limit=1000" : "/v1/models";
       try {
-        const got = await getJson<{ data?: { id?: unknown }[] }>(`${url}/v1/models`, { headers: backendAuth(format, key), headersTimeoutMs: 5_000 });
-        const models = (got.data ?? []).map((m) => m.id).filter((m): m is string => typeof m === "string" && m !== "").sort();
+        const got = await getJson<{ data?: { id?: unknown }[] } | { id?: unknown }[]>(`${url}${path}`, { headers: backendAuth(format, key, headers), headersTimeoutMs: 5_000 });
+        // Some providers answer with the list itself.
+        const models = (Array.isArray(got) ? got : got.data ?? []).map((m) => m.id).filter((m): m is string => typeof m === "string" && m !== "").sort();
         json(c.res, 200, { ok: true, url, models });
       } catch (e) {
         json(c.res, 200, { ok: false, url, problem: troubleSays(e instanceof UpstreamError && e.status !== undefined ? e.status : 0) });
