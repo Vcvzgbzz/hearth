@@ -5,7 +5,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { type Envelope, apiError, json, refuse } from "../wire/http.js";
-import { limitsFor, termsFor } from "../peers/lending.js";
+import { LENT_PATHS, limitsFor, termsFor } from "../peers/lending.js";
 import type { Call, RouteContext } from "./context.js";
 
 export function peerRoutes(ctx: RouteContext) {
@@ -55,6 +55,22 @@ export function peerRoutes(ctx: RouteContext) {
     return false;
   }
 
+  /** The paths a peer lent these models may send work on: the fixed ones, and each a backend declares for one of them. */
+  function lentPaths(lent: readonly string[]): string[] {
+    const paths = new Set(LENT_PATHS);
+    for (const b of pool.all()) {
+      for (const r of b.cfg.routes) {
+        if (!r.queue) continue;
+        if (!r.path.includes("{model}")) {
+          if (lent.includes(r.model)) paths.add(r.path);
+        } else {
+          for (const m of lent) if (pool.models.owns(b, m)) paths.add(r.path.replace("{model}", encodeURIComponent(m)));
+        }
+      }
+    }
+    return [...paths];
+  }
+
   // ---- peer surface ----
   async function routePeer(c: Call): Promise<void> {
     const { res, path } = c;
@@ -95,6 +111,8 @@ export function peerRoutes(ctx: RouteContext) {
       loaded: warmAndShared,
       serves: lent,
       models,
+      // Additive: a peer that predates it lists none, and is sent chat only.
+      paths: lentPaths(lent),
     });
     return;
   }

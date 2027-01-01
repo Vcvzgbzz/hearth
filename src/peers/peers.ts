@@ -22,6 +22,8 @@ export interface PeerCapacity {
   loaded?: string[];
   /** Everything they offer, in their ids. */
   serves?: string[];
+  /** The paths beside chat they take work on from us. Absent from a peer that takes chat only. */
+  paths?: string[];
   /** Protocol 2: capacity per shared model, in their ids. Absent from a protocol-1 peer. */
   models?: Record<string, {
     slots: number; free: number; queued: number; warm: boolean;
@@ -233,6 +235,11 @@ export class PeerRegistry {
     return this.peers.get(peer)?.status.capacity?.models?.[theirModel]?.stats ?? null;
   }
 
+  /** Does this peer take work on this path, by its last reading? Chat is not asked about: every peer takes it. */
+  takes(peer: string, path: string): boolean {
+    return this.peers.get(peer)?.status.capacity?.paths?.includes(path) === true;
+  }
+
   /** Their id for one of our models, if they've agreed to serve it. */
   theirModelId(peer: string, model: string): string | undefined {
     return this.peers.get(peer)?.cfg.models[model];
@@ -296,6 +303,7 @@ export class PeerRegistry {
         Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
       cap.serves = strings(cap.serves);
       cap.loaded = strings(cap.loaded);
+      cap.paths = strings(cap.paths);
       if (typeof cap.models !== "object" || cap.models === null || Array.isArray(cap.models)) {
         cap.models = undefined;
       } else {

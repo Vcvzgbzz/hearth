@@ -6,6 +6,13 @@ import type { HearthConfig } from "../config/config.js";
 import type { LendTerms, ModelLimits } from "../config/peers.js";
 import type { Row } from "../observe/usage.js";
 
+/**
+ * The paths beside chat every lender takes work on from a peer, each naming its model in the body.
+ * A lender adds the paths its backends declare for what it lends, says all of them on `/peer/state`,
+ * and a borrower sends a path only to a peer that lists it.
+ */
+export const LENT_PATHS: readonly string[] = ["/v1/embeddings", "/v1/rerank", "/v1/audio/speech", "/v1/audio/transcriptions"];
+
 type Lending = Pick<HearthConfig, "share" | "lendTokensPerDay" | "peerMaxConcurrent" | "peerRateLimit" | "peerTerms">;
 
 /** The limits `peer` is held to: `lending.*`, with whatever its own `lend:` restates. */

@@ -239,7 +239,8 @@ The flow says which model runs it, and the request goes on under that model's
 id. A path with no name in it (`/generate`) is asked for by the flow whose
 `takes` lists it. A flow with `takes` can test the caller, the lane, the time
 and the state of its targets, but not what only a chat request has (images,
-tools, size), and cannot send to a peer. One model per path is all a type has
+tools, size). It can send to a peer only on the paths that peer takes: see
+[Sharing capacity](sharing.md#work-that-is-not-chat). One model per path is all a type has
 to choose from unless two models answer the same path.
 
 Requests a peer borrows are served as the model it was lent and do not pass

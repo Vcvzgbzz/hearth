@@ -373,7 +373,8 @@ export function createNode(cfg: HearthConfig, baseLog: Logger, opts: { plugins?:
     { path: "/v1/messages", methods: ["POST"], auth: "local", envelope: "openai", scoped: true,
       handler: chatArea.routeMessages },
     // Embeddings pass through as before; a scoped key may use them for the names in its scope.
-    { path: "/v1/embeddings", methods: ["POST"], auth: "local", envelope: "openai", scoped: true,
+    // A peer may send them for a model it is lent, as it may the other work the passthrough lends.
+    { path: "/v1/embeddings", methods: ["POST"], auth: "either", envelope: "openai", scoped: true,
       handler: passArea.routeEmbeddings },
 
     // Login and logout take no credential by definition; cross-origin POSTs are refused above.
@@ -412,6 +413,8 @@ export function createNode(cfg: HearthConfig, baseLog: Logger, opts: { plugins?:
     } },
     { path: "/ui/lending", methods: ["GET"], auth: "loopback", envelope: "openai", handler: consoleArea.routeLending },
 
+    // Work a peer may send: the passthrough turns a peer away from every path it is not lent a model on.
+    { path: "*", methods: ["POST"], auth: "either", envelope: "openai", handler: passArea.routePassthrough },
     { path: "*", auth: "local", envelope: "openai", handler: passArea.routePassthrough },
   ];
 
