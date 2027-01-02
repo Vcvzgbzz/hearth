@@ -24,7 +24,7 @@ import { PeerRegistry } from "./peers/peers.js";
 import { Plugins } from "./plugins/plugins.js";
 import { BackendPool } from "./queue/pool.js";
 import { RequestLog } from "./observe/requestlog.js";
-import { tailscaleWhois } from "./peers/tailscale.js";
+import { tailscaleCliWhois, tailscaleWhois } from "./peers/tailscale.js";
 import { Usage } from "./observe/usage.js";
 import { Worlds } from "./routing/world.js";
 import { adminRoutes } from "./routes/admin.js";
@@ -135,7 +135,7 @@ export function createNode(cfg: HearthConfig, baseLog: Logger, opts: { plugins?:
     cfg, log, logs, pool, peers, plugins, controls, config, canary, usage, borrowed, history,
     answers: new Answers(),
     callers, limits, worlds, requests,
-    whois: tailscaleWhois(cfg.tailscaleSocket),
+    whois: cfg.tailscaleCli ? tailscaleCliWhois(cfg.tailscaleCli) : tailscaleWhois(cfg.tailscaleSocket),
     readJson: (req) => readJson(req, cfg.maxBodyBytes),
     readBody: (req) => readBody(req, cfg.maxBodyBytes),
     failConfig: (res, e) => {
