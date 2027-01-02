@@ -325,7 +325,8 @@ models:
   instead of the first one, without taking a slot.
 - These requests count toward a key's request limits but not toward token
   usage, the canary does not judge their answers, and they are never sent to a
-  peer: only chat goes to a peer.
+  peer unless the request names a model whose flow sends it to one: see
+  [Sharing capacity](sharing.md#work-that-is-not-chat).
 
 ### One backend, models with different ceilings
 

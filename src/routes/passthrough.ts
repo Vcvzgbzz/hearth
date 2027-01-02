@@ -3,19 +3,20 @@
  * llama-swap's own paths, and paths a backend declares under `routes`, which queue like chat.
  */
 import { inScope } from "../access/admit.js";
-import { QueueFullError, Refusal } from "../errors.js";
+import { PeerStatusError, QueueFullError, Refusal } from "../errors.js";
 import { backendAuth } from "../config/backends.js";
-import { KEY_REFUSED, deliveredWhole, fail, headersOf, jobId, pipeThrough, refusedKey } from "../wire/http.js";
+import { KEY_REFUSED, backendAnswered, deliveredWhole, fail, headersOf, jobId, pipeThrough, refusedKey } from "../wire/http.js";
 import { multipartField, replaceMultipartField } from "../wire/multipart.js";
 import type { BackendSlot } from "../queue/pool.js";
 import { type Traced, firstByte, notRun } from "../observe/requestlog.js";
 import { meter } from "../observe/usage.js";
-import { type World, resolve } from "../routing/route.js";
+import { LENT_PATHS } from "../peers/lending.js";
+import { type Resolution, type World, mayLeave, resolve } from "../routing/route.js";
 import { send } from "../wire/upstream.js";
 import type { Call, RouteContext } from "./context.js";
 
 export function passthroughRoutes(ctx: RouteContext) {
-  const { cfg, log, pool, canary, callers, limits, worlds, requests, readBody, degraded, backendDeadline } = ctx;
+  const { cfg, log, pool, peers, canary, callers, limits, worlds, requests, readBody, degraded, backendDeadline } = ctx;
 
   /** The text-completion paths a relayed answer is worth watching on, with or without an `/upstream/<model>` prefix. */
   const COMPLETION_PATH = /^\/(?:v1\/(?:completions|chat\/completions|responses)|completion)$/;
@@ -34,6 +35,101 @@ export function passthroughRoutes(ctx: RouteContext) {
       return Buffer.from(JSON.stringify({ ...(parsed as Record<string, unknown>), model }));
     } catch {
       return body;
+    }
+  }
+
+  /** The body naming `model`, in a form's field or a JSON body's. */
+  function renamed(body: Buffer | undefined, form: string | null, model: string): Buffer | undefined {
+    return form !== null && body ? replaceMultipartField(body, form, "model", model) ?? body : withModel(body, model);
+  }
+
+  /** May a peer send work on this path at all: one every lender takes, or one a backend here declares and queues. */
+  function lentPath(pathname: string): boolean {
+    return LENT_PATHS.includes(pathname) || pool.models.forPath(pathname)?.rule.queue === true;
+  }
+
+  /**
+   * A borrower's request on a path this node lends: held to what its chat is (lent to it, its day, its
+   * hour, its jobs at once), queued in the peers' lane, and run here, never routed onward. `named` is
+   * the model its body names, if it names one.
+   */
+  async function routeLent(c: Call, peer: string, body: Buffer | undefined, named: string | undefined, form: string | null): Promise<void> {
+    const { req, res, url } = c;
+    try {
+      const routed = pool.models.forPath(url.pathname);
+      // A path with no name in it is asked for by the model its route names.
+      const model = named ?? (routed && !LENT_PATHS.includes(url.pathname) ? routed.rule.model : "");
+      // The backend that declares the path runs it when the model is its own.
+      const own = routed !== undefined && (model === routed.rule.model || pool.models.owns(routed.slot, model));
+      try {
+        limits.admit(c, model);
+        const sick = degraded(model);
+        if (sick) throw sick;
+        if (!own && !LENT_PATHS.includes(url.pathname)) throw new Refusal(404, `"${model}" is not offered on ${url.pathname}`);
+      } catch (e) {
+        requests.refused(c, model, e);
+        throw e;
+      }
+      const fb = own ? routed.rule.fallback : null;
+      const spare = fb ? pool.get(fb.backend) : undefined;
+      // Where it runs, and after that where its route falls back to, as for a request of this node's own.
+      const tries: { slot: BackendSlot; model: string }[] = [{ slot: own ? routed.slot : pool.models.for(model), model }];
+      if (fb && spare) tries.push({ slot: spare, model: fb.model });
+      // A peer running a model here is that model in use.
+      worlds.using(model, res);
+      const ctrl = new AbortController();
+      res.on("close", () => {
+        if (!res.writableEnded && !deliveredWhole(res)) ctrl.abort();
+      });
+      const lane = cfg.peerLane;
+      // The borrower's token is for this node: a backend gets its own key or none.
+      const { authorization: _theirs, ...headers } = callers.headersFor(req);
+      for (const [i, at] of tries.entries()) {
+        const last = i === tries.length - 1;
+        const wire = pool.models.outboundId(at.model);
+        // A body that named its model names the one that runs; one that named none is left as it came.
+        const sendBody = named === undefined || wire === named ? body : renamed(body, form, wire);
+        const t = firstByte(res, { ...notRun(), meter: meter(res, true) });
+        const fields = { model: at.model, lane, target: "local", forPeer: peer, backend: at.slot.name, path: c.path };
+        let status = 0;
+        try {
+          await at.slot.scheduler.submit(
+            { lane, model: at.model, caller: c.caller, ...limits.capFor(peer, model), signal: ctrl.signal },
+            async () => {
+              t.startedAt = Date.now();
+              const up = await send(`${at.slot.cfg.url}${c.path}${url.search}`, {
+                method: "POST",
+                ...(sendBody && sendBody.length > 0 ? { raw: sendBody } : {}),
+                headers: { ...headers, ...backendAuth(at.slot.cfg.format, at.slot.cfg.key, at.slot.cfg.headers) } as Record<string, string>,
+                signal: ctrl.signal,
+                ...backendDeadline(at.slot.cfg),
+              });
+              if (at.slot.cfg.key && refusedKey(up.status)) {
+                up.body.resume();
+                throw new Refusal(502, KEY_REFUSED, "server_error");
+              }
+              // A 5xx is not relayed while the route's fallback is still to try.
+              if (!last && up.status >= 500) {
+                up.body.resume();
+                throw new Error(`${at.slot.name} answered ${up.status}`);
+              }
+              status = await pipeThrough(up, res);
+            },
+          );
+        } catch (e) {
+          // A full lane is back-pressure, a closed socket has nobody to answer, and a started reply cannot be restarted.
+          if (last || e instanceof QueueFullError || ctrl.signal.aborted || res.headersSent) {
+            requests.record(t, fields, false, e);
+            throw e;
+          }
+          log.warn("route.fallback", { path: c.path, from: at.slot.name, to: tries[i + 1]!.slot.name, model: tries[i + 1]!.model, detail: e instanceof Error ? e.message : String(e) });
+          continue;
+        }
+        requests.record(t, { ...fields, ...(status >= 400 ? { status } : {}) }, status < 400, status >= 400 ? backendAnswered(status, res) : undefined);
+        return;
+      }
+    } catch (e) {
+      fail(res, e);
     }
   }
 
@@ -69,6 +165,8 @@ export function passthroughRoutes(ctx: RouteContext) {
     // Everything else is proxied as-is and unqueued (llama-swap's /unload, /running, /upstream/...),
     // unless `backends[].routes` names the path, in which case hearth is its admission control.
     const who = c.caller;
+    // A peer's token opens the paths this node lends on and no other, and is turned away before its body is read.
+    if (c.peer !== null && !lentPath(pathname)) return fail(res, new Refusal(401, "unauthorized", "authentication_error"));
     let body: Buffer | undefined;
     try {
       body = c.body ?? (req.method === "GET" || req.method === "HEAD" ? undefined : await readBody(req));
@@ -97,6 +195,90 @@ export function passthroughRoutes(ctx: RouteContext) {
         }
       }
     }
+    // A peer's work is run here as it asked for it: its flows are its own, and ours do not send it on.
+    if (c.peer !== null) return routeLent(c, c.peer, body, viaBody, isForm ? contentType : null);
+
+    const ctrl = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded && !deliveredWhole(res)) ctrl.abort();
+    });
+    // Work that names its model may be a peer's to run, when the name's flow says so: on a path every
+    // lender takes the body names it, and on any other the `/upstream/<model>/` segment does.
+    const lentName = req.method !== "POST" ? undefined : LENT_PATHS.includes(pathname) ? viaBody : viaPath;
+    const lendable = lentName !== undefined;
+    /** Set once the key's limits have counted this request, so a peer's failure does not count it twice. */
+    let limited = false;
+    /**
+     * Run it on the peer its flow chose. Null once the peer has answered; else where the flow sends it
+     * with peers out of the picture, which is somewhere here. Throws when there is nowhere.
+     */
+    const onPeer = async (name: string, world: World, r: Extract<Resolution, { target: "peer" }>): Promise<Resolution | null> => {
+      const peer = peers.config(r.peer)!;
+      const home = (): Resolution => resolve(name, { ...world, noPeers: true });
+      // A path that carries the name carries the peer's id for it on the way out.
+      const theirPath = viaPath === undefined ? pathname : pathname.replace(`/upstream/${viaPath}/`, `/upstream/${encodeURIComponent(r.theirModel)}/`);
+      if (!peers.takes(r.peer, theirPath)) {
+        const back = home();
+        if (back.target === "local") return back;
+        throw new Refusal(503, `${name} is not being run: its flow sends it to ${r.peer}, which does not take ${theirPath} from a peer`, "server_error");
+      }
+      limits.withinLimits(who);
+      limited = true;
+      limits.withinModelLimits(who, name, false);
+      worlds.settle(r, name, who);
+      // Queued against the backend the work would run on here, as chat sent to a peer is: it takes no slot.
+      const slot = pool.models.forPath(pathname)?.slot ?? pool.models.for(r.model);
+      const counted = limits.keyLimitOf(who, r.model).keyLimit !== undefined;
+      if (counted) pool.tally.started(who, r.model);
+      const t = firstByte(res, { ...notRun(), meter: meter(res, true) });
+      const fields = { model: r.model, lane: world.lane, caller: who, backend: slot.name, target: "peer", peer: peer.name, path };
+      const route: Traced = { asked: name, path: r.path, reason: r.reason, router: worlds.routerNameOf(who), actions: r.actions.map((a) => a.name) };
+      try {
+        await slot.scheduler.submit(
+          { lane: world.lane, model: r.model, caller: who, ...limits.peerCapOf(who, r.model), offbox: true, peer: r.peer, signal: ctrl.signal, ...(jobId(req) ? { id: jobId(req)! } : {}) },
+          async () => {
+            t.startedAt = Date.now();
+            const over = peers.sent(peer.name, r.theirModel);
+            try {
+              // A body that named the model names the peer's id for it; one that named none is left as it came.
+              const sendBody = viaBody === name ? renamed(body, isForm ? contentType : null, r.theirModel) : body;
+              const up = await send(`${peer.url}${theirPath}${url.search}`, {
+                method: "POST",
+                ...(sendBody && sendBody.length > 0 ? { raw: sendBody } : {}),
+                // The caller's headers, with the token this node borrows on in place of whatever it carried.
+                headers: { ...callers.headersFor(req), authorization: `Bearer ${peer.token}` } as Record<string, string>,
+                signal: ctrl.signal,
+                ...(cfg.peerFirstByteMs > 0 ? { headersTimeoutMs: cfg.peerFirstByteMs } : {}),
+                ...(cfg.backendIdleMs > 0 ? { idleTimeoutMs: cfg.backendIdleMs } : {}),
+              });
+              if (!up.ok) {
+                const detail = await up.text();
+                if (up.status === 429) peers.rateCapped(peer.name, r.theirModel, up.headers["retry-after"]);
+                throw new PeerStatusError(peer.name, up.status, detail.slice(0, 200));
+              }
+              peers.served(peer.name);
+              await pipeThrough(up, res);
+            } finally {
+              over();
+            }
+          },
+        );
+      } catch (e) {
+        // A full lane is back-pressure, a closed socket has nobody to answer, and a started reply cannot be restarted.
+        const back = e instanceof QueueFullError || ctrl.signal.aborted || res.headersSent ? null : home();
+        if (back?.target !== "local") {
+          requests.record(t, fields, false, e, route);
+          throw e;
+        }
+        log.warn("route.peer_failed_retrying_local", { path, model: r.model, peer: peer.name, error: e instanceof Error ? e.message : String(e) });
+        return back;
+      } finally {
+        if (counted) pool.tally.ended(who, r.model);
+      }
+      requests.record(t, { ...fields, offbox: true }, true, undefined, route);
+      return null;
+    };
+
     // Work that queues is asked for by name as chat is, and the name's flow says which model runs it. The
     // name is the `{model}` segment of the path or the model in the body; a path that carries neither is
     // asked for by the flow that takes it, else by the model its route names.
@@ -127,7 +309,8 @@ export function passthroughRoutes(ctx: RouteContext) {
       const taker = Object.values(rules).find((f) => !f.off && f.takes?.includes(held?.path ?? pathname));
       const name = held?.name ?? viaBody ?? taker?.inputs[0] ?? routed!.rule.model;
       const world: World = { ...worlds.worldFor(who, routed?.rule.lane ?? Object.keys(cfg.scheduler.lanes)[0]!, undefined, worlds.rulesFor(who), headersOf(req)), path: held?.path ?? pathname };
-      const r = resolve(name, world);
+      if (lendable && mayLeave(worlds.rulesFor(who), name)) await peers.ensureFresh();
+      let r = resolve(name, world);
       decided = { asked: name, path: r.path, reason: r.reason, router: worlds.routerNameOf(who), actions: r.actions.map((a) => a.name) };
       const refuse = (status: number, why: string) => fail(res, new Refusal(status, why, status === 404 ? "invalid_request_error" : "server_error"));
       if (r.unlisted) return refuse(404, r.reason);
@@ -135,7 +318,17 @@ export function passthroughRoutes(ctx: RouteContext) {
       const takes = rules[r.via[0] ?? ""]?.takes;
       if (takes && !takes.includes(held?.path ?? pathname)) return refuse(404, `"${name}" is not offered on ${held?.path ?? pathname}: it takes ${takes.join(", ")}`);
       if (r.target === "unavailable") return refuse(503, `${name} is not being run: ${r.reason}`);
-      if (r.target === "peer") return refuse(503, `${name} is not being run: its flow sends it to a peer, and only chat goes to a peer`);
+      if (r.target === "peer") {
+        if (name !== lentName) return refuse(503, `${name} is not being run: its flow sends it to a peer, and ${pathname} does not go to a peer`);
+        try {
+          const back = await onPeer(name, world, r);
+          if (back === null) return;
+          r = back;
+          decided = { ...decided, path: r.path, reason: r.reason, actions: r.actions.map((a) => a.name) };
+        } catch (e) {
+          return fail(res, e);
+        }
+      }
       worlds.settle(r, name, who);
       if (r.model !== name) {
         if (held) {
@@ -159,6 +352,29 @@ export function passthroughRoutes(ctx: RouteContext) {
       if (r.path.length > 0) {
         flowed = name;
         again = (failed) => resolve(name, { ...world, noPeers: true, skip: new Set(failed) });
+      }
+    }
+
+    // A lent path no backend here declares still goes to a peer when the name's flow sends it there;
+    // any other name on it is proxied as it always was.
+    if (lentName !== undefined && held === undefined && routed?.rule.queue !== true && mayLeave(worlds.rulesFor(who), lentName)) {
+      await peers.ensureFresh();
+      const world: World = { ...worlds.worldFor(who, routed?.rule.lane ?? Object.keys(cfg.scheduler.lanes)[0]!, undefined, worlds.rulesFor(who), headersOf(req)), path: pathname };
+      const r = resolve(lentName, world);
+      try {
+        if (r.target === "peer") {
+          const back = await onPeer(lentName, world, r);
+          if (back === null) return;
+          // The peer could not take it: the line that runs here names the model, as it would for chat.
+          if (viaBody === lentName && back.model !== viaBody) {
+            viaBody = back.model;
+            body = renamed(body, isForm ? contentType : null, back.model);
+          }
+        } else if (r.target === "unavailable" && !r.unlisted) {
+          throw new Refusal(503, `${lentName} is not being run: ${r.reason}`, "server_error");
+        }
+      } catch (e) {
+        return fail(res, e);
       }
     }
 
@@ -211,10 +427,6 @@ export function passthroughRoutes(ctx: RouteContext) {
     // inventing a verdict about something that is not an answer.
     const watchable = COMPLETION_PATH.test(stripUpstream(path));
 
-    const ctrl = new AbortController();
-    res.on("close", () => {
-      if (!res.writableEnded && !deliveredWhole(res)) ctrl.abort();
-    });
     // `orFail` turns a 5xx into a throw before anything is relayed, so a route with a fallback can still use it.
     const proxy = async (to: BackendSlot = target, sendBody = outBody, orFail = false): Promise<void> => {
       const up = await send(`${to.cfg.url}${outPath}${url.search}`, {
@@ -243,7 +455,7 @@ export function passthroughRoutes(ctx: RouteContext) {
     try {
       // `queue: false` routes (progress, job lists) go straight through.
       if (routed?.rule.queue) {
-        limits.withinLimits(who);
+        if (!limited) limits.withinLimits(who);
         const { lane } = routed.rule;
         // Two models can share one routed path; each queues as itself.
         const model = pool.models.routedModel(routed.slot, routed.rule, asked);
@@ -319,7 +531,7 @@ export function passthroughRoutes(ctx: RouteContext) {
       } else {
         // Unqueued, but a request that names a model spends it: the key's limits hold here too.
         if (named) {
-          limits.withinLimits(who);
+          if (!limited) limits.withinLimits(who);
           limits.withinModelLimits(who, named);
         }
         const mark = { id: `p${++proxySeq}`, backend: target.name, model: named ?? null };

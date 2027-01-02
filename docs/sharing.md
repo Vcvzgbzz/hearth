@@ -168,8 +168,9 @@ only: a peer with a list of its own is given it in that list.
 Every node also counts, per peer, what that peer ran here and what this node
 ran there. `GET /lending` reports both, and the console shows them on each
 peer. Tokens are counted as on `/usage`: the backend's own `usage` where the
-answer carries one, an estimate where it does not. Only chat is counted, which
-is the only work a peer is sent. Without `historyFile` the counts start again
+answer carries one, an estimate where it does not. Work that is not chat counts
+its request, and only the tokens its answer reports: embeddings report their
+input, audio reports none. Without `historyFile` the counts start again
 at every restart.
 
 Peers exchange capacity **per model** rather than per node, because a node with
@@ -187,6 +188,51 @@ few steps of a [flow](routing.md#flows):
 | home until the queue is deep, then a peer | `- when: { queuedUnder: 2 }` with `to: big-model`, then the peer, then `big-model` |
 | whichever would start it soonest | `- to: { fastest: [big-model, { peer: friend }] }`. Ties stay home |
 | a peer or nothing | `- to: { peer: friend }` then `- to: { refuse: "not run here" }` |
+
+## Work that is not chat
+
+A lent model is run for a peer on more than chat:
+
+- `/v1/embeddings`, `/v1/rerank`, `/v1/audio/speech` and
+  `/v1/audio/transcriptions`, where the body names the model;
+- any path a backend of the lender's declares under `routes` and queues, for the
+  model that route names. The borrower asks for it as `/upstream/<model>/...`,
+  so the path itself names the model.
+
+Nothing more is configured: the model is mapped and its flow names the peer, as
+for chat.
+
+```yaml
+peers:
+  friend:
+    url: http://100.x.y.z:4141
+    token: env:HEARTH_TOKEN_FRIEND
+    models: { my-embedder: their-embedder }
+flows:
+  my-embedder:
+    inputs: [my-embedder]
+    steps:
+      - to: { peer: friend }
+```
+
+- The borrower sends the request as it came, with the model renamed to the
+  peer's id wherever it is named: a JSON body, a form's `model` field, or the
+  `/upstream/<model>/` segment of the path. No backend here has to declare the
+  path.
+- The lender holds it to what that peer's chat is held to: the model is one it
+  lends that peer, within its requests an hour and jobs at once, in the peers'
+  lane. A day's tokens hold only work whose answers report them.
+- On the lender it runs as a request of the lender's own would: on the backend
+  that declares the path, and on that route's `fallback` when the backend fails
+  before it answers.
+- A peer says on `/peer/state` which paths it takes from you, and a path is sent
+  only to a peer that lists it. One that runs a hearth from before this lists
+  none and is sent chat only: the flow's next line that runs here answers, and
+  with none the request is refused with the reason.
+- A peer that fails before it answers is passed over for the flow's next line
+  that runs here, as for chat.
+- A path that names no model, in its body or as `/upstream/<model>/`, stays on
+  this node.
 
 ## Binding a peer to its machine
 
