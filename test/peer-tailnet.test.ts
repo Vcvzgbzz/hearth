@@ -1,6 +1,7 @@
 /**
  * `peers.<name>.tailnet`: a peer's token is honoured only from the machine it is bound to, as the
- * local tailscaled names the caller. A stand-in tailscaled answers whois on a socket. Asserted:
+ * local tailscaled names the caller. A stand-in tailscaled answers whois on a socket, and a stand-in
+ * `tailscale` command answers it where the socket is not asked. Asserted:
  * the bound machine gets in, any other machine and an off-tailnet address get 403 even with the
  * right token, a tailscaled that cannot be asked fails closed, and a peer without `tailnet` keeps
  * the token-only door it always had; and an invite redeemed from a bound machine joins that
@@ -9,7 +10,7 @@
  *     npx tsx test/peer-tailnet.test.ts
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -19,7 +20,7 @@ import { loadConfig, parseConfig } from "../src/config/config.js";
 import { ConfigError } from "../src/config/read.js";
 import { silentLogger } from "../src/observe/log.js";
 import { createNode } from "../src/server.js";
-import { tailscaleWhois } from "../src/peers/tailscale.js";
+import { tailscaleCliWhois, tailscaleWhois } from "../src/peers/tailscale.js";
 
 const socket = process.platform === "win32"
   ? `\\\\.\\pipe\\hearth-tailnet-test-${process.pid}`
@@ -61,6 +62,35 @@ await new Promise<void>((r) => tailscaled.listen(socket, r));
   await assert.rejects(tailscaleWhois(socket + "-missing")("100.64.0.1", 5), "no tailscaled is an error");
 }
 
+// --- the same question through the `tailscale` command ---------------------------
+// The stand-in is a script run by its shebang, which Windows does not do.
+if (process.platform !== "win32") {
+  const cli = join(tmpdir(), `hearth-tailnet-test-${process.pid}-tailscale`);
+  writeFileSync(
+    cli,
+    `#!/usr/bin/env node
+const [verb, flag, addr] = process.argv.slice(2);
+if (addr.startsWith("192.0.2.")) { console.error("peer not found"); process.exit(1); }
+if (addr.startsWith("198.51.100.")) { console.error("failed to connect to local tailscaled"); process.exit(1); }
+if (addr.startsWith("203.0.113.")) { console.log("not json"); process.exit(0); }
+console.log(JSON.stringify({ Node: { StableID: "n-friend", Name: "n-friend.example.ts.net." }, UserProfile: { LoginName: verb + " " + flag + " " + addr } }));
+`,
+    { mode: 0o755 },
+  );
+  try {
+    const who = tailscaleCliWhois(cli);
+    assert.deepEqual(await who("100.64.0.1", 41641), { id: "n-friend", name: "n-friend.example.ts.net", login: "whois --json 100.64.0.1:41641" }, "asks whois --json with ip:port");
+    assert.equal((await who("::ffff:100.64.0.2", 1))?.login, "whois --json 100.64.0.2:1", "an IPv4-mapped address is asked as IPv4");
+    assert.equal((await who("fd7a::1", 2))?.login, "whois --json [fd7a::1]:2", "IPv6 is bracketed");
+    assert.equal(await who("192.0.2.1", 3), null, "off the tailnet is null, not an error");
+    await assert.rejects(who("198.51.100.1", 4), /failed to connect/, "a tailscaled that cannot be asked is an error, in its own words");
+    await assert.rejects(who("203.0.113.1", 5), /not JSON/, "a broken answer is an error, never a guess");
+    await assert.rejects(tailscaleCliWhois(cli + "-missing")("100.64.0.1", 6), "no command is an error");
+  } finally {
+    rmSync(cli, { force: true });
+  }
+}
+
 // --- config ---------------------------------------------------------------------
 const base = {
   name: "lender",
@@ -70,6 +100,10 @@ const base = {
 assert.throws(() => parseConfig({ ...base, peers: { friend: { url: "http://127.0.0.1:9", tailnet: "n-friend" } } }), ConfigError, "tailnet without accept binds nothing");
 assert.deepEqual(parseConfig({ ...base, peers: { friend: { accept: "t", tailnet: "" } } }).peerTailnet, {}, "an empty tailnet is unset, as a new setting starts");
 assert.equal(parseConfig(base).tailscaleSocket, "/var/run/tailscale/tailscaled.sock", "the Linux default when unset");
+assert.equal(parseConfig({ ...base, tailscaleCli: "/opt/tailscale" }).tailscaleCli, "/opt/tailscale", "a named command is the one asked");
+assert.equal(parseConfig({ ...base, tailscaleSocket: "/run/ts.sock" }).tailscaleCli, "", "a named socket is asked, on any platform");
+if (process.platform === "win32") assert.match(parseConfig(base).tailscaleCli, /\\Tailscale\\tailscale\.exe$/, "Windows asks the installed command when nothing is set");
+else assert.equal(parseConfig(base).tailscaleCli, "", "elsewhere the socket is asked when nothing is set");
 
 // --- the gate -------------------------------------------------------------------
 const node = createNode(

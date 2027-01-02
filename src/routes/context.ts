@@ -19,7 +19,7 @@ import type { PeerRegistry } from "../peers/peers.js";
 import type { Plugins } from "../plugins/plugins.js";
 import type { BackendPool } from "../queue/pool.js";
 import type { RequestLog } from "../observe/requestlog.js";
-import type { tailscaleWhois } from "../peers/tailscale.js";
+import type { Whois } from "../peers/tailscale.js";
 import type { Usage } from "../observe/usage.js";
 import type { Worlds } from "../routing/world.js";
 import type { Refusal } from "../errors.js";
@@ -66,7 +66,7 @@ export interface RouteContext {
   limits: Limits;
   worlds: Worlds;
   requests: RequestLog;
-  whois: ReturnType<typeof tailscaleWhois>;
+  whois: Whois;
   /** The JSON body, held to `maxBodyBytes`. */
   readJson(req: IncomingMessage): Promise<Record<string, unknown>>;
   /** The raw body, held to `maxBodyBytes`. */

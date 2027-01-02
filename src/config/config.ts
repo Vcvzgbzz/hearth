@@ -91,6 +91,8 @@ export interface HearthConfig {
   peerTailnet: Record<string, string>;
   /** tailscaled's local API socket, asked which machine a bound peer is calling from (`tailscaleSocket`). */
   tailscaleSocket: string;
+  /** The `tailscale` command asked instead of the socket (`tailscaleCli`); "" asks the socket. */
+  tailscaleCli: string;
   /**
    * The operator login: a username and the scrypt hash of its password, as printed by
    * `hearth set-operator`. Null means the console has no login form and no session can
@@ -664,6 +666,12 @@ export function parseConfig(raw: unknown): HearthConfig {
     peerTokens,
     peerTailnet,
     tailscaleSocket: str(root.tailscaleSocket, "tailscaleSocket", "") || "/var/run/tailscale/tailscaled.sock",
+    // Windows has no socket Node can ask, so the command is the default there unless a socket is named.
+    tailscaleCli:
+      str(root.tailscaleCli, "tailscaleCli", "") ||
+      (process.platform === "win32" && root.tailscaleSocket === undefined
+        ? `${process.env.ProgramFiles ?? "C:\\Program Files"}\\Tailscale\\tailscale.exe`
+        : ""),
     operator,
     share: lent,
     notes,

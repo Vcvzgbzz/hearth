@@ -216,6 +216,10 @@ of the token used from anywhere else gets a 403, and the log line
   the same container, or the host's socket mounted into it, both work. If the
   socket cannot be asked, a bound peer is refused rather than let in on its
   token alone.
+- On Windows tailscaled has no socket hearth can ask, so hearth runs
+  `tailscale whois` instead, from where Tailscale installs it. `tailscaleCli`
+  names another copy, and does the same on any machine where the socket is
+  out of reach.
 - A peer without `tailnet` is checked by its token only, as before.
 - This does not make a proxy in front of hearth safe. A proxied request arrives
   from loopback, which no tailnet node owns, so a bound peer is refused and an
